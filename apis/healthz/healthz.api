@@ -1,0 +1,25 @@
+syntax = "v1"
+
+info (
+	title:  "Health Check API"
+	desc:   "API for health checks"
+	author: "Ice Lee"
+	email:  "lb291700351@live.cn"
+)
+
+type (
+	HealthzResp {
+		status string
+	}
+)
+
+@server (
+	prefix: /sys/v1/healthz
+	group:  sys/v1/healthz
+	tags:   "Health Check"
+)
+service healthz-api {
+	@handler Healthz
+	get / returns (HealthzResp)
+}
+
