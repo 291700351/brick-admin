@@ -1,0 +1,7 @@
+.idea/
+.vscode/
+.DS_Store
+bin/
+_gentmp/
+*.log
+apps/*/*/bin/
