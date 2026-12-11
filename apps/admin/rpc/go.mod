@@ -8,6 +8,8 @@ require (
 	github.com/291700351/brick-go/pkg/xgen v0.3.12
 	github.com/291700351/brick-go/pkg/xid v0.3.13
 	github.com/291700351/brick-go/pkg/xrpc v0.3.13
+	github.com/casbin/casbin/v3 v3.12.0
+	github.com/casbin/gorm-adapter/v3 v3.41.0
 	github.com/zeromicro/go-zero v1.11.0
 	golang.org/x/crypto v0.61.0
 	google.golang.org/grpc v1.85.0
@@ -21,6 +23,8 @@ require (
 	github.com/291700351/brick-go/pkg/xctx v0.3.13 // indirect
 	github.com/291700351/brick-go/pkg/xresp v0.3.13 // indirect
 	github.com/beorn7/perks v1.0.1 // indirect
+	github.com/bmatcuk/doublestar/v4 v4.9.1 // indirect
+	github.com/casbin/govaluate v1.10.1-0.20261119145852-7973ae37dc38 // indirect
 	github.com/cenkalti/backoff/v5 v5.0.3 // indirect
 	github.com/cespare/xxhash/v2 v2.3.0 // indirect
 	github.com/coreos/go-semver v0.3.1 // indirect
@@ -76,6 +80,7 @@ require (
 	github.com/ncruces/go-strftime v1.2.1 // indirect
 	github.com/openzipkin/zipkin-go v0.4.3 // indirect
 	github.com/pelletier/go-toml/v2 v2.4.3 // indirect
+	github.com/pkg/errors v0.9.1 // indirect
 	github.com/pmezard/go-difflib v1.0.0 // indirect
 	github.com/prometheus/client_golang v1.24.1 // indirect
 	github.com/prometheus/client_model v0.6.2 // indirect

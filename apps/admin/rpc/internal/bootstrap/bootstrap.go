@@ -2,30 +2,16 @@ package bootstrap
 
 import (
 	"context"
+	"rpc/internal/authz"
 	"rpc/internal/model"
-	"rpc/internal/query"
+	"rpc/internal/repo"
 	"status"
 
-	"golang.org/x/crypto/bcrypt"
-
-	"github.com/291700351/brick-go/pkg/xdao"
 	"github.com/291700351/brick-go/pkg/xid"
+	"golang.org/x/crypto/bcrypt"
 )
 
-func Init() error {
-	db := xdao.DB(context.Background())
-
-	query.SetDefault(db)
-
-	var count int64
-	if err := db.Model(&model.Admin{}).
-		Count(&count).Error; err != nil {
-		return err
-	}
-	if count > 0 {
-		return nil
-	}
-
+func Init(ctx context.Context) error {
 	hash, err := bcrypt.GenerateFromPassword(
 		[]byte("123456"),
 		bcrypt.DefaultCost,
@@ -33,11 +19,68 @@ func Init() error {
 	if err != nil {
 		return err
 	}
-	return db.Create(&model.Admin{
+	admin := &model.Admin{
 		Id:       xid.NextInt64(),
 		Username: "admin",
 		Password: string(hash),
 		Nickname: "超级管理员",
 		Status:   status.ActivatedStatus,
-	}).Error
+	}
+	entity, err := repo.NewAdminRepo(ctx).
+		FindByUsername(admin.Username)
+	if err != nil {
+		return err
+	}
+	if entity != nil {
+		return nil
+	}
+
+	err = initAdmin(ctx, admin)
+	if err != nil {
+		return err
+	}
+
+	err = initPerm(admin)
+	if err != nil {
+		return err
+	}
+
+	return nil
+}
+
+// initAdmin 初始化超级管理员账号：如果已存在就不管了。
+func initAdmin(ctx context.Context, admin *model.Admin) error {
+	adminRepo := repo.NewAdminRepo(ctx)
+	entity, err := adminRepo.FindByUsername(
+		admin.Username,
+	)
+	if err != nil {
+		return err
+	}
+	if entity != nil {
+		return nil
+	}
+	err = adminRepo.Create(admin)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+// initPerm 初始化权限策略：如果已存在就不管了。
+func initPerm(admin *model.Admin) error {
+	// 超管角色拥有全部权限，admin 挂上 super
+	e := authz.Get()
+	if _, err := e.AddPolicy(
+		authz.RoleSubject("super"), "*",
+	); err != nil {
+		return err
+	}
+	return func() error {
+		_, err := e.AddGroupingPolicy(
+			authz.UserSubject(admin.Id),
+			authz.RoleSubject("super"),
+		)
+		return err
+	}()
 }

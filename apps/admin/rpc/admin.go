@@ -6,9 +6,12 @@
 package main
 
 import (
+	"context"
 	"flag"
 	pb "protocol/rpc/admin/v1"
+	"rpc/internal/authz"
 	"rpc/internal/bootstrap"
+	"rpc/internal/query"
 
 	"rpc/internal/config"
 	"rpc/internal/server"
@@ -35,8 +38,15 @@ func main() {
 	// 与 api 模板同一套 xdao.Config 字段。Init 只登记配置不连库：
 	// 只做计算/转发的 rpc 不配 Dsn 也能启动，真用到 DAO 时才连接。
 	xdao.Init(c.DB)
+	query.SetDefault(xdao.Default())
 
-	if err := bootstrap.Init(); err != nil {
+	_, err := authz.Init(xdao.Default())
+	if err != nil {
+		logx.Errorf("权限策略初始化失败: %v", err)
+		return
+	}
+
+	if err := bootstrap.Init(context.Background()); err != nil {
 		logx.Errorf("初始化失败: %v", err)
 		return
 	}

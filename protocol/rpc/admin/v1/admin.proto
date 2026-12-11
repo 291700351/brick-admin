@@ -24,7 +24,7 @@ message LoginResp {
 
 message CheckPermReq {
   int64  userId = 1;
-  string perm   = 2;
+  string perm = 2;
 }
 
 message CheckPermResp {
