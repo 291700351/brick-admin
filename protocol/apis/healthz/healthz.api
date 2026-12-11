@@ -19,7 +19,7 @@ type (
 	tags:   "Health Check"
 )
 service healthz-api {
-	@handler Healthz
+	@handler CheckHealthz
 	get / returns (HealthzResp)
 }
 

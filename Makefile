@@ -106,3 +106,29 @@ test:
 
 clean:
 	@rm -rf bin apps/*/*/bin
+
+# ---- 其他 ---------------------------------------------------------------------
+# 1. 更具 .api文件生成 api/rpc 代码：brick new-api.sh
+health:
+	goctl api go \
+ 	--api protocol/apis/healthz/healthz.api \
+ 	--dir ./apps/healthz \
+ 	--style=go_zero \
+ 	--home=./template
+
+admin/rpc:
+	goctl rpc protoc \
+ 	protocol/rpc/admin/v1/admin.proto \
+ 	--go_out=./pkg \
+ 	--go_opt=paths=source_relative \
+ 	--go-grpc_out=./pkg \
+ 	--go-grpc_opt=paths=source_relative \
+ 	--zrpc_out=./apps/admin/rpc \
+ 	--style=go_zero \
+ 	--home=./template
+
+# 	goctl rpc protoc apis/admin/v1/admin.proto
+#--go_out=./apps/admin/rpc/pb
+# --go-grpc_out=./apps/admin/rpc/pb
+#--go-grpc_opt=paths=source_relative
+#--zrpc_out=./apps/admin/rpc --home ./template --style go_zero

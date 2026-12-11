@@ -18,9 +18,15 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 			{
 				Method:  http.MethodGet,
 				Path:    "/",
-				Handler: sysv1healthz.HealthzHandler(serverCtx),
+				Handler: sysv1healthz.CheckHealthzHandler(serverCtx),
 			},
 		},
 		rest.WithPrefix("/sys/v1/healthz"),
 	)
+}
+
+// jwtRoutes 给声明了 jwt 的路由组套上服务端 JWT 中间件：校验 token，
+// 并把 userId / role 写进 ctx，logic 里用 xctx.UserID / xctx.Role 取。
+func jwtRoutes(serverCtx *svc.ServiceContext, routes []rest.Route) []rest.Route {
+	return rest.WithMiddlewares([]rest.Middleware{serverCtx.JWTAuth}, routes...)
 }

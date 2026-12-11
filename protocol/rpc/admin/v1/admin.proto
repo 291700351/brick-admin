@@ -1,0 +1,43 @@
+syntax = "proto3";
+
+package admin.v1;
+option go_package = "./admin/pb";
+
+
+
+message User{
+  int64 id = 1;
+  string username = 2;
+  string nickname = 3;
+  bool   is_super = 4;
+  repeated string roles = 5;
+}
+
+message LoginReq {
+  string username = 1;
+  string password = 2;
+}
+message LoginResp {
+  User user = 1;
+  repeated string perms = 2;
+}
+
+message CheckPermReq {
+  int64  userId = 1;
+  string perm   = 2;
+}
+
+message CheckPermResp {
+  bool allowed = 1;
+}
+
+service Admin {
+  // Login 登录：校验账号密码，返回身份与权限码。
+  // 不签 token —— 那是 api 层的职责，rpc 不该知道 JWT 这回事。
+  rpc Login(LoginReq) returns (LoginResp);
+
+  // CheckPerm 权限校验：api 层中间件每个请求调一次，策略只在 rpc 里存一份
+  rpc CheckPerm(CheckPermReq) returns (CheckPermResp);
+
+}
+

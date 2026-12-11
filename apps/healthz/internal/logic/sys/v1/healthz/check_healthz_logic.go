@@ -12,21 +12,21 @@ import (
 	"github.com/zeromicro/go-zero/core/logx"
 )
 
-type HealthzLogic struct {
+type CheckHealthzLogic struct {
 	logx.Logger
 	ctx    context.Context
 	svcCtx *svc.ServiceContext
 }
 
-func NewHealthzLogic(ctx context.Context, svcCtx *svc.ServiceContext) *HealthzLogic {
-	return &HealthzLogic{
+func NewCheckHealthzLogic(ctx context.Context, svcCtx *svc.ServiceContext) *CheckHealthzLogic {
+	return &CheckHealthzLogic{
 		Logger: logx.WithContext(ctx),
 		ctx:    ctx,
 		svcCtx: svcCtx,
 	}
 }
 
-func (l *HealthzLogic) Healthz() (resp *types.HealthzResp, err error) {
+func (l *CheckHealthzLogic) CheckHealthz() (resp *types.HealthzResp, err error) {
 	return &types.HealthzResp{
 		Status: "ok",
 	}, nil
