@@ -31,7 +31,7 @@ message CheckPermResp {
   bool allowed = 1;
 }
 
-service Admin_Rpc {
+service Admin {
   // Login 登录：校验账号密码，返回身份与权限码。
   // 不签 token —— 那是 api 层的职责，rpc 不该知道 JWT 这回事。
   rpc Login(LoginReq) returns (LoginResp);

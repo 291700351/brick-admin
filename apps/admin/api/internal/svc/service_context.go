@@ -9,7 +9,7 @@
 package svc
 
 import (
-	"rpc/adminrpc"
+	"rpc/admin"
 	"strings"
 	"time"
 
@@ -37,7 +37,7 @@ type ServiceContext struct {
 	// JWT 签发 token 用；校验在 JWTAuth 中间件里做，两者共用同一个 Manager 的密钥与有效期。
 	JWT *xjwt.Manager
 
-	AdminRpc adminrpc.AdminRpc
+	AdminRpc admin.Admin
 }
 
 func NewServiceContext(c config.Config) *ServiceContext {
@@ -67,6 +67,6 @@ func NewServiceContext(c config.Config) *ServiceContext {
 
 		JWTAuth:  xhttp.JWTAuth(jwtManager, xhttp.ClaimsToCtx),
 		JWT:      jwtManager,
-		AdminRpc: adminrpc.NewAdminRpc(cli),
+		AdminRpc: admin.NewAdmin(cli),
 	}
 }
