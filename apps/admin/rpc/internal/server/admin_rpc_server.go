@@ -7,14 +7,14 @@ package server
 import (
 	"context"
 
-	pb "protocol/rpc/admin/v1"
+	"rpc/Users/IceLee/GolandProjects/brick-admin/pkg/protocol/rpc/admin/v1"
 	"rpc/internal/logic"
 	"rpc/internal/svc"
 )
 
 type AdminRpcServer struct {
 	svcCtx *svc.ServiceContext
-	pb.UnimplementedAdmin_RpcServer
+	v1_pb.UnimplementedAdmin_RpcServer
 }
 
 func NewAdminRpcServer(svcCtx *svc.ServiceContext) *AdminRpcServer {
@@ -24,13 +24,13 @@ func NewAdminRpcServer(svcCtx *svc.ServiceContext) *AdminRpcServer {
 }
 
 // Login 登录：校验账号密码，返回身份与权限码。
-func (s *AdminRpcServer) Login(ctx context.Context, in *pb.LoginReq) (*pb.LoginResp, error) {
+func (s *AdminRpcServer) Login(ctx context.Context, in *v1_pb.LoginReq) (*v1_pb.LoginResp, error) {
 	l := logic.NewLoginLogic(ctx, s.svcCtx)
 	return l.Login(in)
 }
 
 // CheckPerm 权限校验：api 层中间件每个请求调一次，策略只在 rpc 里存一份
-func (s *AdminRpcServer) CheckPerm(ctx context.Context, in *pb.CheckPermReq) (*pb.CheckPermResp, error) {
+func (s *AdminRpcServer) CheckPerm(ctx context.Context, in *v1_pb.CheckPermReq) (*v1_pb.CheckPermResp, error) {
 	l := logic.NewCheckPermLogic(ctx, s.svcCtx)
 	return l.CheckPerm(in)
 }

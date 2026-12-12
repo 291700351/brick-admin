@@ -7,7 +7,7 @@ package adminrpc
 import (
 	"context"
 
-	pb "protocol/rpc/admin/v1"
+	"rpc/Users/IceLee/GolandProjects/brick-admin/pkg/protocol/rpc/admin/v1"
 
 	"github.com/zeromicro/go-zero/zrpc"
 	"google.golang.org/grpc"
@@ -19,11 +19,11 @@ import (
 //		zrpc.WithUnaryClientInterceptor(xrpc.UnaryClientInterceptor()))
 
 type (
-	CheckPermReq  = pb.CheckPermReq
-	CheckPermResp = pb.CheckPermResp
-	LoginReq      = pb.LoginReq
-	LoginResp     = pb.LoginResp
-	User          = pb.User
+	CheckPermReq  = v1_pb.CheckPermReq
+	CheckPermResp = v1_pb.CheckPermResp
+	LoginReq      = v1_pb.LoginReq
+	LoginResp     = v1_pb.LoginResp
+	User          = v1_pb.User
 
 	AdminRpc interface {
 		// Login 登录：校验账号密码，返回身份与权限码。
@@ -45,12 +45,12 @@ func NewAdminRpc(cli zrpc.Client) AdminRpc {
 
 // Login 登录：校验账号密码，返回身份与权限码。
 func (m *defaultAdminRpc) Login(ctx context.Context, in *LoginReq, opts ...grpc.CallOption) (*LoginResp, error) {
-	client := pb.NewAdmin_RpcClient(m.cli.Conn())
+	client := v1_pb.NewAdmin_RpcClient(m.cli.Conn())
 	return client.Login(ctx, in, opts...)
 }
 
 // CheckPerm 权限校验：api 层中间件每个请求调一次，策略只在 rpc 里存一份
 func (m *defaultAdminRpc) CheckPerm(ctx context.Context, in *CheckPermReq, opts ...grpc.CallOption) (*CheckPermResp, error) {
-	client := pb.NewAdmin_RpcClient(m.cli.Conn())
+	client := v1_pb.NewAdmin_RpcClient(m.cli.Conn())
 	return client.CheckPerm(ctx, in, opts...)
 }
