@@ -51,7 +51,7 @@ work-check:
 		exit 1; \
 	fi
 
-.PHONY: help all build vet lint vuln work-check fmt tidy test clean gen gen-check proto health
+.PHONY: help all build vet lint vuln work-check fmt tidy test clean gen gen-check proto new/rpc new/api admin/api health
 
 help:
 	@echo "make all      # 所有模块 build + vet"
@@ -115,53 +115,39 @@ clean:
 	@rm -rf bin apps/*/*/bin
 
 # ---- 代码生成 -----------------------------------------------------------------
-# 契约（.proto / .api）与生成物都住在 pkg/protocol，它是一个独立的 Go module：
+# 两个目录职责分开，别混：
 #
-#   pkg/protocol/            module protocol，只 require grpc + protobuf
-#     apis/admin/v1/*.api
-#     rpc/admin/v1/admin.proto + admin.pb.go + admin_grpc.pb.go（package adminv1）
+#   protocol/          源码契约：.proto / .api 的唯一事实源。不进任何 Go module，
+#                      不参与 go build，只被 make 读。
+#   pkg/protocol/      生成的 pb。module protocol，只 require grpc + protobuf。
+#                      别的服务 require 它就能拿到 <域>v1.AdminClient，不用引整个 rpc 模块。
 #
-# 为什么单独成模块：pb 里带着 grpc 的 client 接口（adminv1.AdminClient），
-# 任何服务要调 admin-rpc，require protocol 就够了。pb 若留在 rpc 模块里，
-# 调用方会被迫引入 casbin / gorm / go-zero 整棵依赖树。
+# proto 和 pb 必然不在同一个目录，所以生成要显式给两边：
+#   cd protocol/rpc/admin/v1 && protoc --go_out=<pkg/protocol/rpc/admin/v1>
+# --go_opt=paths=source_relative 按"proto 相对当前工作目录"铺输出，必须先 cd 过去。
 #
-# goctl 生成有两条硬约束，违反了就会生成 "rpc/Users/IceLee/.../pb" 这种畸形 import：
-#
-#   1. --zrpc_out 必须指向契约模块根目录。goctl 拼 import 是这么算的
-#      （rpc/generator/mkdir.go）：filepath.Join(modulePath, TrimPrefix(pbDir, moduleRoot))，
-#      modulePath 取 --zrpc_out 所属 module 的名字（protocol），不是 --module 参数。
-#
-#   2. 必须在 proto 所在目录执行。--go_opt=paths=source_relative 按
-#      "proto 相对当前工作目录的路径" 铺输出，在仓库根跑会多套一层目录。
-#
-# --client-only：只生成 pb + client 包装，不生成 main/server/logic/svc。
-# 生成完把 adminrpc/ 删掉——那层包装 import 了 zrpc，留着会把 go-zero（k8s/etcd/otel）
-# 拉进契约模块的 go.mod，等于绕回"引整个 rpc 模块"。
-#
-# 代价：rpc 的 internal/server/admin_server.go 从此是手写文件（goctl 不再生成）。
-# 加一个 rpc 方法 = server 里 4 行转发 + logic 实现。
+# 为什么 pb 不交给 goctl：
+#   1. goctl 1.9 的 rpc protoc 没有 --client-only，只能把 main/server/logic 一起出。
+#   2. goctl 拼 pb import 是 filepath.Join(模块名, TrimPrefix(pb目录, 模块根))，
+#      pb 落在 pkg/protocol（另一个 module）时 TrimPrefix 失配，拼出"模块名 + 绝对路径"。
+#   pb 本来就是 protoc-gen-go 的产物，这一环直接给 protoc。
+#   goctl 留着生成服务骨架，见 new/rpc、new/api。
 ROOTDIR       := $(CURDIR)
-ADMIN_RPC_DIR := $(ROOTDIR)/apps/admin/rpc
-ADMIN_API_DIR := $(ROOTDIR)/apps/admin/api
+SRC_CONTRACT  := $(ROOTDIR)/protocol
 CONTRACT_DIR  := $(ROOTDIR)/pkg/protocol
+ADMIN_API_DIR := $(ROOTDIR)/apps/admin/api
 
-# 一条命令生成全部代码
+PROTOS := $(shell find $(SRC_CONTRACT)/rpc -name '*.proto' 2>/dev/null | sort)
+
+# 一条命令重生成所有契约
 gen: proto admin/api health
 
-# 自检：生成物不许带畸形 import、不许把 go-zero 依赖带进契约模块
+# 自检：不许有畸形 import，契约模块不许被拽进业务依赖
 gen-check:
 	@bad=$$(grep -rnE '"(rpc|api|protocol)/(Users|home|private|var|opt|tmp|root)/' \
 		--include='*.go' apps pkg 2>/dev/null || true); \
 	if [ -n "$$bad" ]; then \
-		echo "生成物里有畸形 import（pb 目录跑出 --zrpc_out 模块了？）："; \
-		echo "$$bad"; exit 1; \
-	fi
-	@if [ -d $(CONTRACT_DIR)/adminrpc ] || [ -d $(CONTRACT_DIR)/admin ]; then \
-		echo "goctl 的客户端包装层 $(CONTRACT_DIR)/adminrpc 又出现了"; \
-		echo "删掉：它 import zrpc，会把 go-zero 整棵依赖拉进契约模块"; exit 1; \
-	fi
-	@if [ -d $(ADMIN_RPC_DIR)/pb ]; then \
-		echo "rpc 模块里又出现了 pb/ —— 契约必须只在 pkg/protocol"; exit 1; \
+		echo "生成物里有畸形 import："; echo "$$bad"; exit 1; \
 	fi
 	@dep=$$(cd $(CONTRACT_DIR) && go list -deps ./... 2>/dev/null \
 		| grep -E 'zeromicro/go-zero|casbin|gorm' || true); \
@@ -170,29 +156,43 @@ gen-check:
 	fi
 	@echo "gen-check: ok"
 
-# 契约生成：直接调 protoc，不经过 goctl
-# 理由：pb 由 protoc-gen-go 生成，goctl 只是转参数；server 已手写，goctl 没有剩余价值。
-# 好处：不受 goctl 版本限制（--client-only 要 1.11+），也不会生成 adminrpc 包装层。
+# 所有 proto → pb。加新服务不用改这里，find 自动带上
 proto:
-	rm -rf $(CONTRACT_DIR)/rpc/admin/v1/*.pb.go
-	cd $(CONTRACT_DIR)/rpc/admin/v1 && protoc \
-		--go_out=. --go_opt=paths=source_relative \
-		--go-grpc_out=. --go-grpc_opt=paths=source_relative \
-		admin.proto
+	@set -e; for p in $(PROTOS); do \
+		d=$$(dirname $$p); n=$$(basename $$p); rel=$${d#$(SRC_CONTRACT)/}; \
+		out=$(CONTRACT_DIR)/$$rel; mkdir -p "$$out"; \
+		echo "protoc $$rel/$$n"; \
+		( cd "$$d" && rm -f "$$out"/*.pb.go && protoc \
+			--go_out="$$out" --go_opt=paths=source_relative \
+			--go-grpc_out="$$out" --go-grpc_opt=paths=source_relative "$$n" ); \
+	done
 	@cd $(CONTRACT_DIR) && go build ./... && echo "protocol build ok"
 	@$(MAKE) --no-print-directory gen-check
-# api 生成会重写 internal/types/types.go 和 internal/handler/routes.go，
+
+# 新建 rpc 服务：先写完 protocol/rpc/<域>/v1/<域>.proto（package <域>.v1）
+#   make new/rpc NAME=user PORT=8081
+new/rpc:
+	@test -n "$(NAME)" || { echo "用法：make new/rpc NAME=user [PORT=8081]"; exit 1; }
+	@./scripts/new-rpc.sh $(NAME) $(PORT)
+
+# 新建 api 服务：先写完 protocol/apis/<域>/v1/<域>.api
+#   make new/api NAME=medic PORT=8889
+new/api:
+	@test -n "$(NAME)" || { echo "用法：make new/api NAME=medic [PORT=8889]"; exit 1; }
+	@./scripts/new-api.sh $(NAME) $(PORT)
+
+# api 重生成会重写 internal/types/types.go 和 internal/handler/routes.go，
 # 这两个文件里手写的改动（比如 jwtRoutes）重跑前先确认一遍
 admin/api:
 	goctl api go \
-		--api $(CONTRACT_DIR)/apis/admin/v1/admin.api \
+		--api $(SRC_CONTRACT)/apis/admin/v1/admin.api \
 		--dir $(ADMIN_API_DIR) \
 		--style=go_zero \
 		--home=$(ROOTDIR)/template
 
 health:
 	goctl api go \
-		--api $(CONTRACT_DIR)/apis/healthz/healthz.api \
+		--api $(SRC_CONTRACT)/apis/healthz/healthz.api \
 		--dir $(ROOTDIR)/apps/healthz \
 		--style=go_zero \
 		--home=$(ROOTDIR)/template
