@@ -161,8 +161,10 @@ gen-check:
 admin/rpc:
 	rm -rf $(ADMIN_RPC_DIR)/pb $(ADMIN_RPC_DIR)/admin $(ADMIN_RPC_DIR)/internal/server
 	cd protocol/rpc/admin/v1 && goctl rpc protoc admin.proto \
-		--go_out=$(ADMIN_RPC_DIR)/pb --go_opt=paths=source_relative \
-		--go-grpc_out=$(ADMIN_RPC_DIR)/pb --go-grpc_opt=paths=source_relative \
+		--go_out=$(ADMIN_RPC_DIR)/pb \
+		--go_opt=paths=source_relative \
+		--go-grpc_out=$(ADMIN_RPC_DIR)/pb \
+		--go-grpc_opt=paths=source_relative \
 		--zrpc_out=$(ADMIN_RPC_DIR) \
 		--style=go_zero \
 		--home=$(ROOTDIR)/template
