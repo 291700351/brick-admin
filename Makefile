@@ -127,7 +127,7 @@ clean:
 #
 # 另外 --style 是 go_zero（下划线命名），写成 gozero 会生成 pinghandler.go 这种连写文件名。
 #
-# 会覆盖的文件只有 pb/、adminrpc/、internal/server/ 这三处生成物；
+# 会覆盖的文件只有 pb/、admin/、internal/server/ 这三处生成物；
 # admin.go（main）、internal/logic、internal/svc、etc 都是手写的，重跑不会被动。
 ROOTDIR       := $(CURDIR)
 ADMIN_RPC_DIR := $(ROOTDIR)/apps/admin/rpc
@@ -144,16 +144,29 @@ gen-check:
 		echo "$$bad"; exit 1; \
 	fi
 	@echo "gen-check: ok"
+	@if [ -d apps/admin/rpc/admin ]; then \
+		echo "goctl 又生成了客户端包装层 apps/admin/rpc/admin（package admin / type Admin，读不出是客户端）"; \
+		echo "删掉即可：调用方直接用 pb.NewAdminClient(cli.Conn()) 和 pb.AdminClient"; \
+		exit 1; \
+	fi
+	@stale=$$(grep -rn '"rpc/admin"' --include='*.go' apps 2>/dev/null || true); \
+	if [ -n "$$stale" ]; then \
+		echo "还有代码在 import 包装层 rpc/admin，改成 pb rpc/pb："; \
+		echo "$$stale"; exit 1; \
+	fi
 
 # 生成物目录一并删掉再重生成，避免旧 pb 残留（goctl 对已存在文件是跳过，不是覆盖）
+# 生成完顺手删掉 admin/：那是 goctl 的客户端包装层，命名不受控（包名被绑成 service 名），
+# api 直接用 pb.NewAdminClient 就行，多这一层只会多一个"这到底是客户端还是服务"的疑问。
 admin/rpc:
-	rm -rf $(ADMIN_RPC_DIR)/pb $(ADMIN_RPC_DIR)/adminrpc $(ADMIN_RPC_DIR)/internal/server
+	rm -rf $(ADMIN_RPC_DIR)/pb $(ADMIN_RPC_DIR)/admin $(ADMIN_RPC_DIR)/internal/server
 	cd protocol/rpc/admin/v1 && goctl rpc protoc admin.proto \
 		--go_out=$(ADMIN_RPC_DIR)/pb --go_opt=paths=source_relative \
 		--go-grpc_out=$(ADMIN_RPC_DIR)/pb --go-grpc_opt=paths=source_relative \
 		--zrpc_out=$(ADMIN_RPC_DIR) \
 		--style=go_zero \
 		--home=$(ROOTDIR)/template
+	@rm -rf $(ADMIN_RPC_DIR)/admin
 	@$(MAKE) --no-print-directory gen-check
 
 # api 生成会重写 internal/types/types.go 和 internal/handler/routes.go，

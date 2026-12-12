@@ -9,7 +9,7 @@ import (
 	"api/internal/svc"
 	"api/internal/types"
 
-	"rpc/adminrpc"
+	"rpc/pb"
 
 	"github.com/291700351/brick-go/pkg/xerr"
 	"github.com/zeromicro/go-zero/core/logx"
@@ -32,9 +32,9 @@ func NewLoginLogic(ctx context.Context, svcCtx *svc.ServiceContext) *LoginLogic 
 // Login：api 不查库、也不碰密码。校验账号密码是 rpc 的事，
 // api 只管三件：转发 → 把错误码透出 → 签 token。
 func (l *LoginLogic) Login(req *types.LoginReq) (resp *types.LoginResp, err error) {
-	// 入参必须用 adminrpc.LoginReq（pb 的类型），不能用 types.LoginReq：
+	// 入参必须用 pb.LoginReq（protobuf 生成的类型），不能用 types.LoginReq：
 	// 两个包各自声明了一份结构体，字段一样但类型不同，Go 不做隐式转换。
-	r, err := l.svcCtx.AdminRpc.Login(l.ctx, &adminrpc.LoginReq{
+	r, err := l.svcCtx.AdminClient.Login(l.ctx, &pb.LoginReq{
 		Username: req.Username,
 		Password: req.Password,
 	})

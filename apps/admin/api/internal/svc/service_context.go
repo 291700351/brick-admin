@@ -9,11 +9,12 @@
 package svc
 
 import (
-	"rpc/admin"
 	"strings"
 	"time"
 
 	"api/internal/config"
+
+	pb "rpc/pb"
 
 	"github.com/291700351/brick-go/pkg/xdao"
 	"github.com/291700351/brick-go/pkg/xhttp"
@@ -37,7 +38,10 @@ type ServiceContext struct {
 	// JWT 签发 token 用；校验在 JWTAuth 中间件里做，两者共用同一个 Manager 的密钥与有效期。
 	JWT *xjwt.Manager
 
-	AdminRpc admin.Admin
+	// AdminClient 是 admin rpc 的客户端。直接用 pb 生成的那个类型，不套 goctl 的
+	// 客户端包装层：那层的包名被绑成 service 名、导出名也叫 Admin，看不出是客户端。
+	// 现在读作 pb.AdminClient ——pb 里带 Client 后缀的类型就是「可以被调用的那端」。
+	AdminClient pb.AdminClient
 }
 
 func NewServiceContext(c config.Config) *ServiceContext {
@@ -65,8 +69,8 @@ func NewServiceContext(c config.Config) *ServiceContext {
 	return &ServiceContext{
 		Config: c,
 
-		JWTAuth:  xhttp.JWTAuth(jwtManager, xhttp.ClaimsToCtx),
-		JWT:      jwtManager,
-		AdminRpc: admin.NewAdmin(cli),
+		JWTAuth:     xhttp.JWTAuth(jwtManager, xhttp.ClaimsToCtx),
+		JWT:         jwtManager,
+		AdminClient: pb.NewAdminClient(cli.Conn()),
 	}
 }
