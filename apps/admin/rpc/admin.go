@@ -8,10 +8,10 @@ package main
 import (
 	"context"
 	"flag"
-	pb "protocol/rpc/admin/v1"
 	"rpc/internal/authz"
 	"rpc/internal/bootstrap"
 	"rpc/internal/query"
+	pb "rpc/pb"
 
 	"rpc/internal/config"
 	"rpc/internal/server"

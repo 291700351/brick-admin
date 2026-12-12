@@ -62,7 +62,8 @@ sqlite3 admin.db "select count(*) from t_menu;"
 
 - proto 加 `Menus(MenusReq) returns (MenusResp)`、`MenusReq{int64 userId}`
 - logic：一次查出用户可见菜单 → 内存组树，**不要**按 parent 逐层递归查库
-- 重新生成后检查 client 包装里的 import 是否是 `pb "protocol/rpc/admin/v1"`（畸形路径就来自这里）
+- 重新生成统一走 `make admin/rpc`，它会重建 `pb/`、`adminrpc/`、`internal/server/` 并自动跑 `gen-check`；
+  不要手敲 goctl 命令，pb 目录一离开 rpc 模块就会生成 `rpc/Users/...` 这种畸形 import
 
 验收（`Mode: dev` 才有反射）：
 

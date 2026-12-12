@@ -51,7 +51,7 @@ work-check:
 		exit 1; \
 	fi
 
-.PHONY: help all build vet lint vuln work-check fmt tidy test clean
+.PHONY: help all build vet lint vuln work-check fmt tidy test clean gen gen-check admin/rpc admin/api health
 
 help:
 	@echo "make all      # 所有模块 build + vet"
@@ -110,28 +110,64 @@ test:
 clean:
 	@rm -rf bin apps/*/*/bin
 
-# ---- 其他 ---------------------------------------------------------------------
-# 1. 更具 .api文件生成 api/rpc 代码：brick new-api.sh
-health:
-	goctl api go \
- 	--api protocol/apis/healthz/healthz.api \
- 	--dir ./apps/healthz \
- 	--style=go_zero \
- 	--home=./template
+# ---- 代码生成 -----------------------------------------------------------------
+# 生成命令有两条硬约束，违反了就会生成 "rpc/Users/IceLee/.../pb" 这种畸形 import：
+#
+#   1. pb 输出目录必须在 --zrpc_out 模块目录里面的某个位置。
+#      goctl 拼 client 里 pb 的 import 时是这么算的（rpc/generator/mkdir.go）：
+#          filepath.Join(modulePath, strings.TrimPrefix(pbDir, moduleRoot))
+#      pb 落在模块外面时 TrimPrefix 失配，pbDir 还是绝对路径，
+#      Join 之后就变成 "模块名 + 绝对路径"。所以 pb 放 apps/admin/rpc/pb，
+#      不放 pkg/protocol —— 那是另一个 module，goctl 拼不出相对路径。
+#      （消费方 import "rpc/pb" 就行，pb 跟着 rpc 模块走也是 brick 的约定。）
+#
+#   2. 必须在 proto 所在目录执行。
+#      --go_opt=paths=source_relative 是按"proto 相对当前工作目录的路径"铺开输出的：
+#      在仓库根跑，输出会变成 pb/protocol/rpc/admin/v1/admin.pb.go 这种嵌套结构。
+#
+# 另外 --style 是 go_zero（下划线命名），写成 gozero 会生成 pinghandler.go 这种连写文件名。
+#
+# 会覆盖的文件只有 pb/、adminrpc/、internal/server/ 这三处生成物；
+# admin.go（main）、internal/logic、internal/svc、etc 都是手写的，重跑不会被动。
+ROOTDIR       := $(CURDIR)
+ADMIN_RPC_DIR := $(ROOTDIR)/apps/admin/rpc
 
+# 一条命令生成全部服务代码
+gen: admin/api admin/rpc
+
+# 畸形 import 自检：生成物里出现绝对路径片段就报错，别等 go build 才发现
+gen-check:
+	@bad=$$(grep -rnE '"(rpc|api)/(Users|home|private|var|opt|tmp|root)/' \
+		--include='*.go' apps pkg 2>/dev/null || true); \
+	if [ -n "$$bad" ]; then \
+		echo "生成物里有畸形 import（pb 目录跑到 rpc 模块外面了？）："; \
+		echo "$$bad"; exit 1; \
+	fi
+	@echo "gen-check: ok"
+
+# 生成物目录一并删掉再重生成，避免旧 pb 残留（goctl 对已存在文件是跳过，不是覆盖）
 admin/rpc:
-	goctl rpc protoc \
- 	protocol/rpc/admin/v1/admin.proto \
- 	--go_out=./pkg \
- 	--go_opt=paths=source_relative \
- 	--go-grpc_out=./pkg \
- 	--go-grpc_opt=paths=source_relative \
- 	--zrpc_out=./apps/admin/rpc \
- 	--style=go_zero \
- 	--home=./template
+	rm -rf $(ADMIN_RPC_DIR)/pb $(ADMIN_RPC_DIR)/adminrpc $(ADMIN_RPC_DIR)/internal/server
+	cd protocol/rpc/admin/v1 && goctl rpc protoc admin.proto \
+		--go_out=$(ADMIN_RPC_DIR)/pb --go_opt=paths=source_relative \
+		--go-grpc_out=$(ADMIN_RPC_DIR)/pb --go-grpc_opt=paths=source_relative \
+		--zrpc_out=$(ADMIN_RPC_DIR) \
+		--style=go_zero \
+		--home=$(ROOTDIR)/template
+	@$(MAKE) --no-print-directory gen-check
+
+# api 生成会重写 internal/types/types.go 和 internal/handler/routes.go，
+# 这两个文件里手写的改动（比如 jwtRoutes）重跑前先确认一遍
 admin/api:
 	goctl api go \
- 	--api protocol/apis/admin/v1/admin.api \
- 	--dir ./apps/admin/api \
- 	--style=go_zero \
- 	--home=./template
+		--api $(ROOTDIR)/protocol/apis/admin/v1/admin.api \
+		--dir $(ROOTDIR)/apps/admin/api \
+		--style=go_zero \
+		--home=$(ROOTDIR)/template
+
+health:
+	goctl api go \
+		--api $(ROOTDIR)/protocol/apis/healthz/healthz.api \
+		--dir $(ROOTDIR)/apps/healthz \
+		--style=go_zero \
+		--home=$(ROOTDIR)/template

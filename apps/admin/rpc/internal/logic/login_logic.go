@@ -4,8 +4,8 @@ package logic
 
 import (
 	"context"
-	pb "protocol/rpc/admin/v1"
 	"rpc/internal/repo"
+	pb "rpc/pb"
 
 	"rpc/internal/svc"
 

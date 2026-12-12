@@ -1,9 +1,7 @@
 syntax = "proto3";
 
 package admin;
-// go_package = <import path>;<包名>。import path 必须是 pkg/protocol 这个 module 下的真实路径
-// （module 叫 protocol，文件在 rpc/admin/v1），写成 ./xxx 或 admin/pb 都会生成畸形 import。
-option go_package = "protocol/rpc/admin/v1;pb";
+option go_package = "rpc/pb";
 
 
 
