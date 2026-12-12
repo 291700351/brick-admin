@@ -51,7 +51,7 @@ work-check:
 		exit 1; \
 	fi
 
-.PHONY: help all build vet lint vuln work-check fmt tidy test clean gen gen-check proto admin/api health
+.PHONY: help all build vet lint vuln work-check fmt tidy test clean gen gen-check proto health
 
 help:
 	@echo "make all      # 所有模块 build + vet"
@@ -62,6 +62,10 @@ help:
 	@echo "make fmt      # gofmt -w 全仓 .go"
 	@echo "make tidy     # 逐个模块 go mod tidy（拉 brick pkg 依赖）"
 	@echo "make test     # 逐个模块 go test"
+	@echo "make gen      # 全量重生成：proto + admin/api + health"
+	@echo "make proto    # 只重生成契约（pkg/protocol 下的 pb）"
+	@echo "make admin/api # 只重生成 admin 的 api 骨架"
+
 
 all: work-check build vet
 
@@ -109,7 +113,6 @@ test:
 
 clean:
 	@rm -rf bin apps/*/*/bin
-
 
 # ---- 代码生成 -----------------------------------------------------------------
 # 契约（.proto / .api）与生成物都住在 pkg/protocol，它是一个独立的 Go module：
@@ -167,35 +170,17 @@ gen-check:
 	fi
 	@echo "gen-check: ok"
 
-<<<<<<< HEAD
-# 生成物目录一并删掉再重生成，避免旧 pb 残留（goctl 对已存在文件是跳过，不是覆盖）
-# 生成完顺手删掉 admin/：那是 goctl 的客户端包装层，命名不受控（包名被绑成 service 名），
-# api 直接用 pb.NewAdminClient 就行，多这一层只会多一个"这到底是客户端还是服务"的疑问。
-admin/rpc:
-	rm -rf $(ADMIN_RPC_DIR)/pb $(ADMIN_RPC_DIR)/admin $(ADMIN_RPC_DIR)/internal/server
-	cd protocol/rpc/admin/v1 && goctl rpc protoc admin.proto \
-		--go_out=$(ADMIN_RPC_DIR)/pb \
-		--go_opt=paths=source_relative \
-		--go-grpc_out=$(ADMIN_RPC_DIR)/pb \
-		--go-grpc_opt=paths=source_relative \
-		--zrpc_out=$(ADMIN_RPC_DIR) \
-=======
-# 契约生成：pb 直接落在 pkg/protocol/rpc/admin/v1，package adminv1
-# 先删目录再生成：goctl 对已存在的文件是跳过，不是覆盖，残留会比没生成更难查
+# 契约生成：直接调 protoc，不经过 goctl
+# 理由：pb 由 protoc-gen-go 生成，goctl 只是转参数；server 已手写，goctl 没有剩余价值。
+# 好处：不受 goctl 版本限制（--client-only 要 1.11+），也不会生成 adminrpc 包装层。
 proto:
 	rm -rf $(CONTRACT_DIR)/rpc/admin/v1/*.pb.go
-	cd $(CONTRACT_DIR)/rpc/admin/v1 && goctl rpc protoc admin.proto \
-		--client-only \
-		--go_out=$(CONTRACT_DIR)/rpc/admin/v1 --go_opt=paths=source_relative \
-		--go-grpc_out=$(CONTRACT_DIR)/rpc/admin/v1 --go-grpc_opt=paths=source_relative \
-		--zrpc_out=$(CONTRACT_DIR) \
->>>>>>> refactor(protocol): 契约独立成 pkg/protocol 模块，包名 adminv1
-		--style=go_zero \
-		--home=$(ROOTDIR)/template
-	@rm -rf $(CONTRACT_DIR)/adminrpc $(CONTRACT_DIR)/admin
+	cd $(CONTRACT_DIR)/rpc/admin/v1 && protoc \
+		--go_out=. --go_opt=paths=source_relative \
+		--go-grpc_out=. --go-grpc_opt=paths=source_relative \
+		admin.proto
 	@cd $(CONTRACT_DIR) && go build ./... && echo "protocol build ok"
 	@$(MAKE) --no-print-directory gen-check
-
 # api 生成会重写 internal/types/types.go 和 internal/handler/routes.go，
 # 这两个文件里手写的改动（比如 jwtRoutes）重跑前先确认一遍
 admin/api:
