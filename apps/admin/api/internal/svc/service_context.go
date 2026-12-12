@@ -14,7 +14,7 @@ import (
 
 	"api/internal/config"
 
-	pb "rpc/pb"
+	adminv1 "protocol/rpc/admin/v1"
 
 	"github.com/291700351/brick-go/pkg/xdao"
 	"github.com/291700351/brick-go/pkg/xhttp"
@@ -40,8 +40,8 @@ type ServiceContext struct {
 
 	// AdminClient 是 admin rpc 的客户端。直接用 pb 生成的那个类型，不套 goctl 的
 	// 客户端包装层：那层的包名被绑成 service 名、导出名也叫 Admin，看不出是客户端。
-	// 现在读作 pb.AdminClient ——pb 里带 Client 后缀的类型就是「可以被调用的那端」。
-	AdminClient pb.AdminClient
+	// 现在读作 adminv1.AdminClient ——pb 里带 Client 后缀的类型就是「可以被调用的那端」。
+	AdminClient adminv1.AdminClient
 }
 
 func NewServiceContext(c config.Config) *ServiceContext {
@@ -71,6 +71,6 @@ func NewServiceContext(c config.Config) *ServiceContext {
 
 		JWTAuth:     xhttp.JWTAuth(jwtManager, xhttp.ClaimsToCtx),
 		JWT:         jwtManager,
-		AdminClient: pb.NewAdminClient(cli.Conn()),
+		AdminClient: adminv1.NewAdminClient(cli.Conn()),
 	}
 }

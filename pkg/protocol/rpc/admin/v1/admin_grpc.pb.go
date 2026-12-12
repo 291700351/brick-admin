@@ -4,7 +4,7 @@
 // - protoc             v7.36.2
 // source: admin.proto
 
-package pb
+package adminv1
 
 import (
 	context "context"
@@ -19,8 +19,8 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	Admin_Login_FullMethodName     = "/admin.Admin/Login"
-	Admin_CheckPerm_FullMethodName = "/admin.Admin/CheckPerm"
+	Admin_Login_FullMethodName     = "/admin.v1.Admin/Login"
+	Admin_CheckPerm_FullMethodName = "/admin.v1.Admin/CheckPerm"
 )
 
 // AdminClient is the client API for Admin service.
@@ -148,7 +148,7 @@ func _Admin_CheckPerm_Handler(srv interface{}, ctx context.Context, dec func(int
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
 var Admin_ServiceDesc = grpc.ServiceDesc{
-	ServiceName: "admin.Admin",
+	ServiceName: "admin.v1.Admin",
 	HandlerType: (*AdminServer)(nil),
 	Methods: []grpc.MethodDesc{
 		{

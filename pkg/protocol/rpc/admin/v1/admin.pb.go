@@ -4,7 +4,7 @@
 // 	protoc        v7.36.2
 // source: admin.proto
 
-package pb
+package adminv1
 
 import (
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
@@ -298,6 +298,7 @@ func (x *CheckPermResp) GetAllowed() bool {
 
 var File_admin_proto protoreflect.FileDescriptor
 
+<<<<<<< HEAD:apps/admin/rpc/pb/admin.pb.go
 var file_admin_proto_rawDesc = []byte{
 	0x0a, 0x0b, 0x61, 0x64, 0x6d, 0x69, 0x6e, 0x2e, 0x70, 0x72, 0x6f, 0x74, 0x6f, 0x12, 0x05, 0x61,
 	0x64, 0x6d, 0x69, 0x6e, 0x22, 0x7f, 0x0a, 0x04, 0x55, 0x73, 0x65, 0x72, 0x12, 0x0e, 0x0a, 0x02,
@@ -333,6 +334,31 @@ var file_admin_proto_rawDesc = []byte{
 	0x70, 0x42, 0x08, 0x5a, 0x06, 0x72, 0x70, 0x63, 0x2f, 0x70, 0x62, 0x62, 0x06, 0x70, 0x72, 0x6f,
 	0x74, 0x6f, 0x33,
 }
+=======
+const file_admin_proto_rawDesc = "" +
+	"\n" +
+	"\vadmin.proto\x12\badmin.v1\"\x7f\n" +
+	"\x04User\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x1a\n" +
+	"\busername\x18\x02 \x01(\tR\busername\x12\x1a\n" +
+	"\bnickname\x18\x03 \x01(\tR\bnickname\x12\x19\n" +
+	"\bis_super\x18\x04 \x01(\bR\aisSuper\x12\x14\n" +
+	"\x05roles\x18\x05 \x03(\tR\x05roles\"B\n" +
+	"\bLoginReq\x12\x1a\n" +
+	"\busername\x18\x01 \x01(\tR\busername\x12\x1a\n" +
+	"\bpassword\x18\x02 \x01(\tR\bpassword\"E\n" +
+	"\tLoginResp\x12\"\n" +
+	"\x04user\x18\x01 \x01(\v2\x0e.admin.v1.UserR\x04user\x12\x14\n" +
+	"\x05perms\x18\x02 \x03(\tR\x05perms\":\n" +
+	"\fCheckPermReq\x12\x16\n" +
+	"\x06userId\x18\x01 \x01(\x03R\x06userId\x12\x12\n" +
+	"\x04perm\x18\x02 \x01(\tR\x04perm\")\n" +
+	"\rCheckPermResp\x12\x18\n" +
+	"\aallowed\x18\x01 \x01(\bR\aallowed2w\n" +
+	"\x05Admin\x120\n" +
+	"\x05Login\x12\x12.admin.v1.LoginReq\x1a\x13.admin.v1.LoginResp\x12<\n" +
+	"\tCheckPerm\x12\x16.admin.v1.CheckPermReq\x1a\x17.admin.v1.CheckPermRespB\x1fZ\x1dprotocol/rpc/admin/v1;adminv1b\x06proto3"
+>>>>>>> refactor(protocol): 契约独立成 pkg/protocol 模块，包名 adminv1:pkg/protocol/rpc/admin/v1/admin.pb.go
 
 var (
 	file_admin_proto_rawDescOnce sync.Once
@@ -348,18 +374,18 @@ func file_admin_proto_rawDescGZIP() []byte {
 
 var file_admin_proto_msgTypes = make([]protoimpl.MessageInfo, 5)
 var file_admin_proto_goTypes = []any{
-	(*User)(nil),          // 0: admin.User
-	(*LoginReq)(nil),      // 1: admin.LoginReq
-	(*LoginResp)(nil),     // 2: admin.LoginResp
-	(*CheckPermReq)(nil),  // 3: admin.CheckPermReq
-	(*CheckPermResp)(nil), // 4: admin.CheckPermResp
+	(*User)(nil),          // 0: admin.v1.User
+	(*LoginReq)(nil),      // 1: admin.v1.LoginReq
+	(*LoginResp)(nil),     // 2: admin.v1.LoginResp
+	(*CheckPermReq)(nil),  // 3: admin.v1.CheckPermReq
+	(*CheckPermResp)(nil), // 4: admin.v1.CheckPermResp
 }
 var file_admin_proto_depIdxs = []int32{
-	0, // 0: admin.LoginResp.user:type_name -> admin.User
-	1, // 1: admin.Admin.Login:input_type -> admin.LoginReq
-	3, // 2: admin.Admin.CheckPerm:input_type -> admin.CheckPermReq
-	2, // 3: admin.Admin.Login:output_type -> admin.LoginResp
-	4, // 4: admin.Admin.CheckPerm:output_type -> admin.CheckPermResp
+	0, // 0: admin.v1.LoginResp.user:type_name -> admin.v1.User
+	1, // 1: admin.v1.Admin.Login:input_type -> admin.v1.LoginReq
+	3, // 2: admin.v1.Admin.CheckPerm:input_type -> admin.v1.CheckPermReq
+	2, // 3: admin.v1.Admin.Login:output_type -> admin.v1.LoginResp
+	4, // 4: admin.v1.Admin.CheckPerm:output_type -> admin.v1.CheckPermResp
 	3, // [3:5] is the sub-list for method output_type
 	1, // [1:3] is the sub-list for method input_type
 	1, // [1:1] is the sub-list for extension type_name

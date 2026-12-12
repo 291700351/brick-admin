@@ -8,10 +8,10 @@ package main
 import (
 	"context"
 	"flag"
+	adminv1 "protocol/rpc/admin/v1"
 	"rpc/internal/authz"
 	"rpc/internal/bootstrap"
 	"rpc/internal/query"
-	pb "rpc/pb"
 
 	"rpc/internal/config"
 	"rpc/internal/server"
@@ -54,7 +54,7 @@ func main() {
 	ctx := svc.NewServiceContext(c)
 
 	s := zrpc.MustNewServer(c.RpcServerConf, func(grpcServer *grpc.Server) {
-		pb.RegisterAdminServer(grpcServer, server.NewAdminServer(ctx))
+		adminv1.RegisterAdminServer(grpcServer, server.NewAdminServer(ctx))
 		if c.Mode == service.DevMode || c.Mode == service.TestMode {
 			reflection.Register(grpcServer)
 		}

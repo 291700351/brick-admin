@@ -119,6 +119,7 @@ grpcurl -plaintext -d '{"userId":1}' 127.0.0.1:8080 admin.Admin_Rpc/Menus
 
 ## 已知欠账
 
-1. `apps/admin/api/go.mod` 没写 `require` / `replace`，现在靠 `go.work` 才能编译；`GOWORK=off go build` 会失败。要么补上，要么接受"只在本仓库 workspace 内可用"。
-2. proto service 名 `Admin_Rpc` 带下划线，生成出 `RegisterAdmin_RpcServer`、`Admin_RpcClient`。改成 `Admin` 越早越省事，晚改要同步动 client 包装、server、main 三处。
-3. proto 唯一事实源是 `protocol/rpc/admin/v1/admin.proto`；`apis/admin/v1/admin.proto`（`brick new` 留下的 Ping 骨架）已删。
+1. `apps/admin/api/go.mod` 仍只有 `module api` + `require protocol`，业务依赖（brick、go-zero）靠 `go.work` 的并集解析；要发布/`GOWORK=off` 就 `make tidy` 一次，把 require 补齐。
+2. ~~proto service 名 `Admin_Rpc` 带下划线~~ 已改 `Admin`，生成 `AdminClient` / `RegisterAdminServer`；goctl 的客户端包装层已整体删除，调用方直接用 `adminv1.NewAdminClient(cli.Conn())`。
+3. 契约与生成物都在 `pkg/protocol`（module `protocol`）：proto 在 `pkg/protocol/rpc/admin/v1/admin.proto`，`.api` 在 `pkg/protocol/apis/`。原来的 `apis/admin/v1/admin.proto`（`brick new` 留下的 Ping 骨架）已删。
+4. `apps/admin/rpc/internal/server/admin_server.go` 是手写文件了（`--client-only` 不再生成），新加 rpc 方法要自己补 4 行转发。

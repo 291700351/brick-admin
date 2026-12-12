@@ -4,5 +4,6 @@ use (
 	./apps/admin/api
 	./apps/admin/rpc
 	./apps/healthz
+	./pkg/protocol
 	./pkg/status
 )

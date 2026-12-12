@@ -43,28 +43,46 @@ goctl 对已存在文件不会覆盖（`exists, ignored generation`），要重�
 
 ## 建 rpc 服务
 
-pb 与 client 留在 rpc 模块内，消费方 import `<module>/pb`。
+契约（proto + pb）统一放 `pkg/protocol`，它是一个独立 module，只 require grpc + protobuf。
+业务服务只 require 契约，不 require 对方的 rpc 模块——否则调一次 user rpc 就要把
+casbin / gorm / go-zero 整棵依赖树拖进自己的构建。
 
-```bash
-mkdir -p apps/user/rpc && cd apps/user/rpc
-go mod init github.com/291700351/brick-admin/apps/user/rpc
+admin 这个服务的契约已经在了，照它的结构抄：
 
-cd ../../..
-go work use ./apps/user/rpc
-cd apps/user/rpc
-
-cp ../../../apis/user/v1/user.proto ./user.proto     # goctl 只认模块内的 proto
-goctl rpc protoc user.proto \
-  --go_out=./pb --go_opt=paths=source_relative \
-  --go-grpc_out=./pb --go-grpc_opt=paths=source_relative \
-  --zrpc_out=. --home ../../../template
-rm user.proto
-
-cd ../../..
-brick deps apps/user/rpc
+```
+pkg/protocol/rpc/admin/v1/admin.proto     # 唯一事实源
+pkg/protocol/rpc/admin/v1/admin.pb.go     # 生成物，package adminv1
+pkg/protocol/rpc/admin/v1/admin_grpc.pb.go
 ```
 
-proto 里 `option go_package = "<rpc module>/pb"`（如 `github.com/291700351/brick-admin/apps/user/rpc/pb`），`package <域>.v1`。
+生成命令在 Makefile 的 `proto` 目标里，关键三段：
+
+```bash
+cd pkg/protocol/rpc/admin/v1 && goctl rpc protoc admin.proto \
+  --client-only \
+  --go_out=$(CONTRACT_DIR)/rpc/admin/v1 --go_opt=paths=source_relative \
+  --go-grpc_out=$(CONTRACT_DIR)/rpc/admin/v1 --go-grpc_opt=paths=source_relative \
+  --zrpc_out=$(CONTRACT_DIR) --home=$(ROOTDIR)/template
+rm -rf $(CONTRACT_DIR)/admin   # goctl 的客户端包装层会把 go-zero 拖进契约模块
+```
+
+`--zrpc_out` 指契约模块根目录（不是 `--module` 参数），goctl 才把 import 前缀算成 `protocol`；
+`--client-only` 只出 pb，不出 main/server/logic。rpc 的 `internal/server/admin_server.go`
+因此是手写文件：加一个方法 = 4 行转发 + logic 实现。
+
+proto 里 `package <域>.v1;` + `option go_package = "protocol/rpc/<域>/v1;<域>v1";`，
+生成出来的包名就是 `adminv1` / `userv1`——每个模块一个名字，调用点不用别名也分得清是哪个服务。
+
+业务服务 `go.mod` 里引用契约：
+
+```
+require protocol v0.0.0
+replace protocol => ../../../pkg/protocol
+```
+
+（`protocol` 是不带域名的模块名，单独 `require` 会被 go 判成 "missing dot"，
+必须配 `replace` 指到本地目录；仓库内靠 `go.work` 也能解析，但 `make tidy` 是
+`GOWORK=off` 跑的，少了 replace 就 tidy 不过。）
 rpc 模板已对齐 api：`main` 挂 `xrpc.UnaryServerInterceptor()`（xerr → gRPC status、panic 兜底、
 requestId 进 ctx），`internal/svc` 只放配置——DB 用 `xdao.Init` 登记成懒连接，
 `Dsn` 留空就不连库，只做转发的服务不用配库。
