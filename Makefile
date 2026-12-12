@@ -5,7 +5,10 @@
 # 没有代码生成：api/rpc 用 goctl + template/，repo/dao 手写（xdao.DB(ctx)）。
 #
 # 自动发现所有模块：new-api.sh 建完服务之后不用回来改这里。
-MODULES := $(shell find . -name go.mod -not -path './.git/*' \
+# 根目录的 go.mod（module brick_admin）只是占位，没有代码、也不在 go.work 的 use 列表里，
+# 逐个模块跑 `go build ./...` 时它必然报 "does not contain modules listed in go.work"，
+# 所以这里排掉根目录，只遍历真正装了服务的模块。
+MODULES := $(shell find . -name go.mod -not -path './.git/*' -not -path './go.mod' \
 	| sed -e 's|/go.mod$$||' -e 's|^\./||' | sort)
 
 # ---- lint ---------------------------------------------------------------------

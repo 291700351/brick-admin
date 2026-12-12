@@ -7,7 +7,7 @@ package server
 import (
 	"context"
 
-	"rpc/Users/IceLee/GolandProjects/brick-admin/pkg/protocol/rpc/admin/v1"
+	pb "protocol/rpc/admin/v1"
 	"rpc/internal/logic"
 	"rpc/internal/svc"
 )

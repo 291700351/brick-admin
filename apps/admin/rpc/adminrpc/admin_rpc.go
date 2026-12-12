@@ -7,7 +7,7 @@ package adminrpc
 import (
 	"context"
 
-	"rpc/Users/IceLee/GolandProjects/brick-admin/pkg/protocol/rpc/admin/v1"
+	pb "protocol/rpc/admin/v1"
 
 	"github.com/zeromicro/go-zero/zrpc"
 	"google.golang.org/grpc"

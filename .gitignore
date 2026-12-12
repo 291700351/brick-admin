@@ -5,3 +5,8 @@ bin/
 _gentmp/
 *.log
 apps/*/*/bin/
+
+# sqlite 运行期数据：库文件、WAL 回滚日志、写冲突时产生的 shm
+*.db
+*.db-shm
+*.db-wal

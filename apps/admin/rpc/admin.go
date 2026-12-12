@@ -54,7 +54,7 @@ func main() {
 	ctx := svc.NewServiceContext(c)
 
 	s := zrpc.MustNewServer(c.RpcServerConf, func(grpcServer *grpc.Server) {
-		pb.RegisterAdminServer(grpcServer, server.NewAdminServer(ctx))
+		pb.RegisterAdmin_RpcServer(grpcServer, server.NewAdminRpcServer(ctx))
 		if c.Mode == service.DevMode || c.Mode == service.TestMode {
 			reflection.Register(grpcServer)
 		}
