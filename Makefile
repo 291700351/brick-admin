@@ -126,9 +126,9 @@ admin/rpc:
  	--zrpc_out=./apps/admin/rpc \
  	--style=go_zero \
  	--home=./template
-
-# 	goctl rpc protoc apis/admin/v1/admin.proto
-#--go_out=./apps/admin/rpc/pb
-# --go-grpc_out=./apps/admin/rpc/pb
-#--go-grpc_opt=paths=source_relative
-#--zrpc_out=./apps/admin/rpc --home ./template --style go_zero
+admin/api:
+	goctl api go \
+ 	--api protocol/apis/admin/v1/admin.api \
+ 	--dir ./apps/admin/api \
+ 	--style=go_zero \
+ 	--home=./template

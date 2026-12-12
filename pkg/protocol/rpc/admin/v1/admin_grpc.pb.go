@@ -19,14 +19,14 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	Admin_Login_FullMethodName     = "/admin.v1.Admin/Login"
-	Admin_CheckPerm_FullMethodName = "/admin.v1.Admin/CheckPerm"
+	Admin_Rpc_Login_FullMethodName     = "/admin.Admin_Rpc/Login"
+	Admin_Rpc_CheckPerm_FullMethodName = "/admin.Admin_Rpc/CheckPerm"
 )
 
-// AdminClient is the client API for Admin service.
+// Admin_RpcClient is the client API for Admin_Rpc service.
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
-type AdminClient interface {
+type Admin_RpcClient interface {
 	// Login 登录：校验账号密码，返回身份与权限码。
 	// 不签 token —— 那是 api 层的职责，rpc 不该知道 JWT 这回事。
 	Login(ctx context.Context, in *LoginReq, opts ...grpc.CallOption) (*LoginResp, error)
@@ -34,130 +34,130 @@ type AdminClient interface {
 	CheckPerm(ctx context.Context, in *CheckPermReq, opts ...grpc.CallOption) (*CheckPermResp, error)
 }
 
-type adminClient struct {
+type admin_RpcClient struct {
 	cc grpc.ClientConnInterface
 }
 
-func NewAdminClient(cc grpc.ClientConnInterface) AdminClient {
-	return &adminClient{cc}
+func NewAdmin_RpcClient(cc grpc.ClientConnInterface) Admin_RpcClient {
+	return &admin_RpcClient{cc}
 }
 
-func (c *adminClient) Login(ctx context.Context, in *LoginReq, opts ...grpc.CallOption) (*LoginResp, error) {
+func (c *admin_RpcClient) Login(ctx context.Context, in *LoginReq, opts ...grpc.CallOption) (*LoginResp, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(LoginResp)
-	err := c.cc.Invoke(ctx, Admin_Login_FullMethodName, in, out, cOpts...)
+	err := c.cc.Invoke(ctx, Admin_Rpc_Login_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
 	return out, nil
 }
 
-func (c *adminClient) CheckPerm(ctx context.Context, in *CheckPermReq, opts ...grpc.CallOption) (*CheckPermResp, error) {
+func (c *admin_RpcClient) CheckPerm(ctx context.Context, in *CheckPermReq, opts ...grpc.CallOption) (*CheckPermResp, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(CheckPermResp)
-	err := c.cc.Invoke(ctx, Admin_CheckPerm_FullMethodName, in, out, cOpts...)
+	err := c.cc.Invoke(ctx, Admin_Rpc_CheckPerm_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
 	return out, nil
 }
 
-// AdminServer is the server API for Admin service.
-// All implementations must embed UnimplementedAdminServer
+// Admin_RpcServer is the server API for Admin_Rpc service.
+// All implementations must embed UnimplementedAdmin_RpcServer
 // for forward compatibility.
-type AdminServer interface {
+type Admin_RpcServer interface {
 	// Login 登录：校验账号密码，返回身份与权限码。
 	// 不签 token —— 那是 api 层的职责，rpc 不该知道 JWT 这回事。
 	Login(context.Context, *LoginReq) (*LoginResp, error)
 	// CheckPerm 权限校验：api 层中间件每个请求调一次，策略只在 rpc 里存一份
 	CheckPerm(context.Context, *CheckPermReq) (*CheckPermResp, error)
-	mustEmbedUnimplementedAdminServer()
+	mustEmbedUnimplementedAdmin_RpcServer()
 }
 
-// UnimplementedAdminServer must be embedded to have
+// UnimplementedAdmin_RpcServer must be embedded to have
 // forward compatible implementations.
 //
 // NOTE: this should be embedded by value instead of pointer to avoid a nil
 // pointer dereference when methods are called.
-type UnimplementedAdminServer struct{}
+type UnimplementedAdmin_RpcServer struct{}
 
-func (UnimplementedAdminServer) Login(context.Context, *LoginReq) (*LoginResp, error) {
+func (UnimplementedAdmin_RpcServer) Login(context.Context, *LoginReq) (*LoginResp, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method Login not implemented")
 }
-func (UnimplementedAdminServer) CheckPerm(context.Context, *CheckPermReq) (*CheckPermResp, error) {
+func (UnimplementedAdmin_RpcServer) CheckPerm(context.Context, *CheckPermReq) (*CheckPermResp, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method CheckPerm not implemented")
 }
-func (UnimplementedAdminServer) mustEmbedUnimplementedAdminServer() {}
-func (UnimplementedAdminServer) testEmbeddedByValue()               {}
+func (UnimplementedAdmin_RpcServer) mustEmbedUnimplementedAdmin_RpcServer() {}
+func (UnimplementedAdmin_RpcServer) testEmbeddedByValue()                   {}
 
-// UnsafeAdminServer may be embedded to opt out of forward compatibility for this service.
-// Use of this interface is not recommended, as added methods to AdminServer will
+// UnsafeAdmin_RpcServer may be embedded to opt out of forward compatibility for this service.
+// Use of this interface is not recommended, as added methods to Admin_RpcServer will
 // result in compilation errors.
-type UnsafeAdminServer interface {
-	mustEmbedUnimplementedAdminServer()
+type UnsafeAdmin_RpcServer interface {
+	mustEmbedUnimplementedAdmin_RpcServer()
 }
 
-func RegisterAdminServer(s grpc.ServiceRegistrar, srv AdminServer) {
-	// If the following call pancis, it indicates UnimplementedAdminServer was
+func RegisterAdmin_RpcServer(s grpc.ServiceRegistrar, srv Admin_RpcServer) {
+	// If the following call pancis, it indicates UnimplementedAdmin_RpcServer was
 	// embedded by pointer and is nil.  This will cause panics if an
 	// unimplemented method is ever invoked, so we test this at initialization
 	// time to prevent it from happening at runtime later due to I/O.
 	if t, ok := srv.(interface{ testEmbeddedByValue() }); ok {
 		t.testEmbeddedByValue()
 	}
-	s.RegisterService(&Admin_ServiceDesc, srv)
+	s.RegisterService(&Admin_Rpc_ServiceDesc, srv)
 }
 
-func _Admin_Login_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+func _Admin_Rpc_Login_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(LoginReq)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(AdminServer).Login(ctx, in)
+		return srv.(Admin_RpcServer).Login(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: Admin_Login_FullMethodName,
+		FullMethod: Admin_Rpc_Login_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(AdminServer).Login(ctx, req.(*LoginReq))
+		return srv.(Admin_RpcServer).Login(ctx, req.(*LoginReq))
 	}
 	return interceptor(ctx, in, info, handler)
 }
 
-func _Admin_CheckPerm_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+func _Admin_Rpc_CheckPerm_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(CheckPermReq)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(AdminServer).CheckPerm(ctx, in)
+		return srv.(Admin_RpcServer).CheckPerm(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: Admin_CheckPerm_FullMethodName,
+		FullMethod: Admin_Rpc_CheckPerm_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(AdminServer).CheckPerm(ctx, req.(*CheckPermReq))
+		return srv.(Admin_RpcServer).CheckPerm(ctx, req.(*CheckPermReq))
 	}
 	return interceptor(ctx, in, info, handler)
 }
 
-// Admin_ServiceDesc is the grpc.ServiceDesc for Admin service.
+// Admin_Rpc_ServiceDesc is the grpc.ServiceDesc for Admin_Rpc service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
-var Admin_ServiceDesc = grpc.ServiceDesc{
-	ServiceName: "admin.v1.Admin",
-	HandlerType: (*AdminServer)(nil),
+var Admin_Rpc_ServiceDesc = grpc.ServiceDesc{
+	ServiceName: "admin.Admin_Rpc",
+	HandlerType: (*Admin_RpcServer)(nil),
 	Methods: []grpc.MethodDesc{
 		{
 			MethodName: "Login",
-			Handler:    _Admin_Login_Handler,
+			Handler:    _Admin_Rpc_Login_Handler,
 		},
 		{
 			MethodName: "CheckPerm",
-			Handler:    _Admin_CheckPerm_Handler,
+			Handler:    _Admin_Rpc_CheckPerm_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

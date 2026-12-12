@@ -10,8 +10,8 @@ package {{.PkgName}}
 import (
 	"net/http"
 
-	"{{.projectPkg}}/internal/logic{{if ne .LogicName "logic"}}/{{.LogicName}}{{end}}"
-	"{{.projectPkg}}/internal/svc"
+	{{.ImportPackages}}
+
 
 	"github.com/291700351/brick-go/pkg/xhttp"
 )

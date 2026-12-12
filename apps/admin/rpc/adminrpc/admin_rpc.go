@@ -2,7 +2,7 @@
 // goctl 1.9.2
 // Source: admin.proto
 
-package admin
+package adminrpc
 
 import (
 	"context"
@@ -25,32 +25,32 @@ type (
 	LoginResp     = pb.LoginResp
 	User          = pb.User
 
-	Admin interface {
+	AdminRpc interface {
 		// Login 登录：校验账号密码，返回身份与权限码。
 		Login(ctx context.Context, in *LoginReq, opts ...grpc.CallOption) (*LoginResp, error)
 		// CheckPerm 权限校验：api 层中间件每个请求调一次，策略只在 rpc 里存一份
 		CheckPerm(ctx context.Context, in *CheckPermReq, opts ...grpc.CallOption) (*CheckPermResp, error)
 	}
 
-	defaultAdmin struct {
+	defaultAdminRpc struct {
 		cli zrpc.Client
 	}
 )
 
-func NewAdmin(cli zrpc.Client) Admin {
-	return &defaultAdmin{
+func NewAdminRpc(cli zrpc.Client) AdminRpc {
+	return &defaultAdminRpc{
 		cli: cli,
 	}
 }
 
 // Login 登录：校验账号密码，返回身份与权限码。
-func (m *defaultAdmin) Login(ctx context.Context, in *LoginReq, opts ...grpc.CallOption) (*LoginResp, error) {
-	client := pb.NewAdminClient(m.cli.Conn())
+func (m *defaultAdminRpc) Login(ctx context.Context, in *LoginReq, opts ...grpc.CallOption) (*LoginResp, error) {
+	client := pb.NewAdmin_RpcClient(m.cli.Conn())
 	return client.Login(ctx, in, opts...)
 }
 
 // CheckPerm 权限校验：api 层中间件每个请求调一次，策略只在 rpc 里存一份
-func (m *defaultAdmin) CheckPerm(ctx context.Context, in *CheckPermReq, opts ...grpc.CallOption) (*CheckPermResp, error) {
-	client := pb.NewAdminClient(m.cli.Conn())
+func (m *defaultAdminRpc) CheckPerm(ctx context.Context, in *CheckPermReq, opts ...grpc.CallOption) (*CheckPermResp, error) {
+	client := pb.NewAdmin_RpcClient(m.cli.Conn())
 	return client.CheckPerm(ctx, in, opts...)
 }
