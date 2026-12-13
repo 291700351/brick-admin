@@ -1,21 +1,20 @@
-module rpc
+module admin_rpc_server
 
 go 1.27.5
 
 require (
 	github.com/291700351/brick-go/pkg/xdao v0.3.13
 	github.com/291700351/brick-go/pkg/xerr v0.3.13
-	github.com/291700351/brick-go/pkg/xgen v0.3.12
+	github.com/291700351/brick-go/pkg/xgen v0.3.13
 	github.com/291700351/brick-go/pkg/xid v0.3.13
 	github.com/291700351/brick-go/pkg/xrpc v0.3.13
 	github.com/casbin/casbin/v3 v3.12.0
 	github.com/casbin/gorm-adapter/v3 v3.41.0
 	github.com/zeromicro/go-zero v1.11.0
 	golang.org/x/crypto v0.61.0
-	google.golang.org/grpc v1.85.0
-	gorm.io/gen v0.3.29
+	google.golang.org/grpc v1.86.0
+	google.golang.org/protobuf v1.36.12
 	gorm.io/gorm v1.31.3-0.20260914162115-b3d3bf219f02
-	gorm.io/plugin/dbresolver v1.6.2
 )
 
 require (
@@ -104,7 +103,7 @@ require (
 	go.opentelemetry.io/otel/exporters/zipkin v1.46.0 // indirect
 	go.opentelemetry.io/otel/log v1.48.0 // indirect
 	go.opentelemetry.io/otel/metric v1.48.0 // indirect
-	go.opentelemetry.io/otel/sdk v1.46.0 // indirect
+	go.opentelemetry.io/otel/sdk v1.47.0 // indirect
 	go.opentelemetry.io/otel/trace v1.48.0 // indirect
 	go.opentelemetry.io/proto/otlp v1.11.0 // indirect
 	go.uber.org/atomic v1.11.0 // indirect
@@ -117,16 +116,15 @@ require (
 	golang.org/x/exp v0.0.0-20261210151726-b1bff2ab1152 // indirect
 	golang.org/x/mod v0.44.0 // indirect
 	golang.org/x/net v0.65.0 // indirect
-	golang.org/x/oauth2 v0.36.0 // indirect
+	golang.org/x/oauth2 v0.37.0 // indirect
 	golang.org/x/sync v0.25.0 // indirect
 	golang.org/x/sys v0.51.0 // indirect
 	golang.org/x/term v0.49.0 // indirect
 	golang.org/x/text v0.45.0 // indirect
 	golang.org/x/time v0.15.0 // indirect
 	golang.org/x/tools v0.54.0 // indirect
-	google.golang.org/genproto/googleapis/api v0.0.0-20260911204522-f61a6ca850bd // indirect
-	google.golang.org/genproto/googleapis/rpc v0.0.0-20260904194346-d0f1323225a4 // indirect
-	google.golang.org/protobuf v1.36.12 // indirect
+	google.golang.org/genproto/googleapis/api v0.0.0-20260921155816-b14227669459 // indirect
+	google.golang.org/genproto/googleapis/rpc v0.0.0-20260921155816-b14227669459 // indirect
 	gopkg.in/evanphx/json-patch.v4 v4.13.0 // indirect
 	gopkg.in/inf.v0 v0.9.1 // indirect
 	gopkg.in/yaml.v2 v2.4.0 // indirect
@@ -134,7 +132,9 @@ require (
 	gorm.io/driver/mysql v1.6.0 // indirect
 	gorm.io/driver/postgres v1.6.3 // indirect
 	gorm.io/driver/sqlserver v1.6.4 // indirect
+	gorm.io/gen v0.3.29 // indirect
 	gorm.io/hints v1.1.2 // indirect
+	gorm.io/plugin/dbresolver v1.6.2 // indirect
 	k8s.io/api v0.35.9 // indirect
 	k8s.io/apimachinery v0.35.9 // indirect
 	k8s.io/client-go v0.35.9 // indirect
@@ -150,7 +150,3 @@ require (
 	sigs.k8s.io/structured-merge-diff/v6 v6.4.2 // indirect
 	sigs.k8s.io/yaml v1.6.0 // indirect
 )
-
-require protocol v0.0.0
-
-replace protocol => ../../../pkg/protocol

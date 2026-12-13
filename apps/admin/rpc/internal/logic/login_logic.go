@@ -3,11 +3,11 @@
 package logic
 
 import (
+	"admin_rpc_server/internal/repo"
 	"context"
-	adminv1 "protocol/rpc/admin/v1"
-	"rpc/internal/repo"
 
-	"rpc/internal/svc"
+	"admin_rpc_server/internal/svc"
+	"admin_rpc_server/protocol/admin"
 
 	"github.com/291700351/brick-go/pkg/xerr"
 	"github.com/zeromicro/go-zero/core/logx"
@@ -29,8 +29,7 @@ func NewLoginLogic(ctx context.Context, svcCtx *svc.ServiceContext) *LoginLogic 
 }
 
 // Login 登录：校验账号密码，返回身份与权限码。
-func (l *LoginLogic) Login(in *adminv1.LoginReq) (*adminv1.LoginResp, error) {
-
+func (l *LoginLogic) Login(in *rpc.LoginReq) (*rpc.LoginResp, error) {
 	if in.GetUsername() == "" || in.GetPassword() == "" {
 		return nil, xerr.New(xerr.CodeParamMissing, "用户名或密码不能为空")
 	}
@@ -54,8 +53,8 @@ func (l *LoginLogic) Login(in *adminv1.LoginReq) (*adminv1.LoginResp, error) {
 		return nil, xerr.New(xerr.CodeInvalidCred, "用户名或密码错误")
 	}
 
-	return &adminv1.LoginResp{
-		User: &adminv1.User{
+	return &rpc.LoginResp{
+		Admin: &rpc.AdminInfo{
 			Id:       value.Id,
 			Username: value.Username,
 			Nickname: value.Nickname,

@@ -1,17 +1,24 @@
 package bootstrap
 
 import (
+	"admin_rpc_server/internal/authz"
+	"admin_rpc_server/internal/model"
+	"admin_rpc_server/internal/repo"
 	"context"
-	"rpc/internal/authz"
-	"rpc/internal/model"
-	"rpc/internal/repo"
 	"status"
 
+	"github.com/291700351/brick-go/pkg/xdao"
 	"github.com/291700351/brick-go/pkg/xid"
 	"golang.org/x/crypto/bcrypt"
 )
 
 func Init(ctx context.Context) error {
+
+	err := autoMigrate()
+	if err != nil {
+		return err
+	}
+
 	hash, err := bcrypt.GenerateFromPassword(
 		[]byte("123456"),
 		bcrypt.DefaultCost,
@@ -45,6 +52,21 @@ func Init(ctx context.Context) error {
 		return err
 	}
 
+	return nil
+}
+
+func autoMigrate() error {
+	err := xdao.DB(context.Background()).
+		AutoMigrate(
+			&model.Admin{},
+			//&model.Role{},
+			//&model.Permission{},
+			//&model.AdminHasRole{},
+			//&model.RoleHasPermission{},
+		)
+	if err != nil {
+		return err
+	}
 	return nil
 }
 

@@ -5,8 +5,8 @@
 package query
 
 import (
+	"admin_rpc_server/internal/model"
 	"context"
-	"rpc/internal/model"
 
 	"gorm.io/gorm"
 

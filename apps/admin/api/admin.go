@@ -1,5 +1,5 @@
 // Code scaffolded by goctl. Safe to edit.
-// goctl 1.9.2
+// goctl 1.11.0
 //
 // 本模板已接入 xresp：框架内部错误（404/405、超时、熔断、限流、参数解析）也走统一响应体。
 

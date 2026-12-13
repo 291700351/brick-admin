@@ -5,9 +5,9 @@ package dao
 import (
 	"context"
 
-	"rpc/internal/model"
+	"admin_rpc_server/internal/model"
 
-	"rpc/internal/query"
+	"admin_rpc_server/internal/query"
 
 	"github.com/291700351/brick-go/pkg/xdao"
 

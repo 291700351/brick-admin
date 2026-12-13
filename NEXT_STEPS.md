@@ -81,7 +81,7 @@ grpcurl -plaintext -d '{"userId":1}' 127.0.0.1:8080 admin.Admin_Rpc/Menus
 
 ## Day 6 — 用户 CRUD
 
-- 打开 `protocol/apis/admin/v1/admin.api` 里 user 那段注释 → 重新生成（只新增 handler/logic，已有文件不会覆盖）
+- 打开 `protocol/admin/v1` 里 user 那段注释 → 重新生成（只新增 handler/logic，已有文件不会覆盖）
 - rpc 补 `UserPage / UserUpsert / UserDelete / UserRoles / GrantUserRoles`
 - 所有对外 ID 一律字符串（雪花 19 位超过 2^53，Flutter Web 会丢精度），`types` 里已经是 `string`
 

@@ -1,8 +1,8 @@
 package main
 
 import (
+	"admin_rpc_server/internal/model"
 	"context"
-	"rpc/internal/model"
 
 	"github.com/291700351/brick-go/pkg/xdao"
 )

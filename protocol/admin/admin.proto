@@ -1,15 +1,11 @@
 syntax = "proto3";
 
-package admin.v1;
+package admin;
 
-// 包名带域和后缀，是为了"不同模块不同命名"：
-// admin.v1 → Go 包 adminv1，以后 user.v1 → userv1，调用点永远看得出是哪个服务的契约。
-// 写成 "admin" 的话全仓一堆 package admin 撞在同一个名字上。
-option go_package = "protocol/rpc/admin/v1;adminv1";
+option go_package = "admin/rpc";
 
 
-
-message User{
+message AdminInfo{
   int64 id = 1;
   string username = 2;
   string nickname = 3;
@@ -22,7 +18,7 @@ message LoginReq {
   string password = 2;
 }
 message LoginResp {
-  User user = 1;
+  AdminInfo admin = 1;
   repeated string perms = 2;
 }
 

@@ -3,11 +3,11 @@
 package logic
 
 import (
+	"admin_rpc_server/internal/authz"
 	"context"
-	adminv1 "protocol/rpc/admin/v1"
-	"rpc/internal/authz"
 
-	"rpc/internal/svc"
+	"admin_rpc_server/internal/svc"
+	"admin_rpc_server/protocol/admin"
 
 	"github.com/291700351/brick-go/pkg/xerr"
 	"github.com/zeromicro/go-zero/core/logx"
@@ -28,7 +28,7 @@ func NewCheckPermLogic(ctx context.Context, svcCtx *svc.ServiceContext) *CheckPe
 }
 
 // CheckPerm 权限校验：api 层中间件每个请求调一次，策略只在 rpc 里存一份
-func (l *CheckPermLogic) CheckPerm(in *adminv1.CheckPermReq) (*adminv1.CheckPermResp, error) {
+func (l *CheckPermLogic) CheckPerm(in *rpc.CheckPermReq) (*rpc.CheckPermResp, error) {
 
 	if in.UserId <= 0 || in.Perm == "" {
 		return nil, xerr.New(xerr.CodeParamMissing, "userId 和 perm 不能为空")
@@ -41,6 +41,6 @@ func (l *CheckPermLogic) CheckPerm(in *adminv1.CheckPermReq) (*adminv1.CheckPerm
 	if err != nil {
 		return nil, xerr.WithCause(xerr.ErrInternal, err)
 	}
-	return &adminv1.CheckPermResp{Allowed: allowed}, nil
+	return &rpc.CheckPermResp{Allowed: allowed}, nil
 
 }

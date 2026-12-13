@@ -8,7 +8,7 @@
 package svc
 
 import (
-	"rpc/internal/config"
+	"admin_rpc_server/internal/config"
 )
 
 // ServiceContext 全局依赖容器：只放长生命周期的东西（配置）。

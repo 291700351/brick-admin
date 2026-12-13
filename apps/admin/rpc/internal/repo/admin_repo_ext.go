@@ -1,8 +1,8 @@
 package repo
 
 import (
-	"rpc/internal/model"
-	"rpc/internal/query"
+	"admin_rpc_server/internal/model"
+	"admin_rpc_server/internal/query"
 )
 
 func (r *AdminRepo) FindByUsername(username string) (*model.Admin, error) {
