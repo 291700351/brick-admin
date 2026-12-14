@@ -132,12 +132,14 @@ service admin-api {
 }
 
 @server (
-	prefix: /sys/v1/admin
-	group:  sys/v1/admin
-	tags:   Auth
-	jwt:    JwtAuth
+	prefix:     /sys/v1/admin
+	group:      sys/v1/admin
+	tags:       Auth
+	jwt:        JwtAuth
+	middleware: Perm
 )
 service admin-api {
+	// perm: system:user:read
 	@handler Me
 	get /auth/me returns (MeResp)
 

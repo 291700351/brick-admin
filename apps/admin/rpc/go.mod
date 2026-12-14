@@ -14,7 +14,9 @@ require (
 	golang.org/x/crypto v0.61.0
 	google.golang.org/grpc v1.86.0
 	google.golang.org/protobuf v1.36.12
+	gorm.io/gen v0.3.29
 	gorm.io/gorm v1.31.3-0.20260914162115-b3d3bf219f02
+	gorm.io/plugin/dbresolver v1.6.2
 )
 
 require (
@@ -132,9 +134,7 @@ require (
 	gorm.io/driver/mysql v1.6.0 // indirect
 	gorm.io/driver/postgres v1.6.3 // indirect
 	gorm.io/driver/sqlserver v1.6.4 // indirect
-	gorm.io/gen v0.3.29 // indirect
 	gorm.io/hints v1.1.2 // indirect
-	gorm.io/plugin/dbresolver v1.6.2 // indirect
 	k8s.io/api v0.35.9 // indirect
 	k8s.io/apimachinery v0.35.9 // indirect
 	k8s.io/client-go v0.35.9 // indirect

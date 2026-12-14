@@ -1,0 +1,16 @@
+POST localhost:8888/sys/v1/admin/auth/login
+Content-Type: application/json
+
+{
+  "username": "admin2",
+  "password": "123456"
+}
+
+### GRPC Request
+
+GRPC localhost:8080/admin.Admin/Login
+
+{
+  "username": "admin1",
+  "password": "123456"
+}

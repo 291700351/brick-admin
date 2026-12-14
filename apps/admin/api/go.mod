@@ -3,6 +3,7 @@ module api
 go 1.27.5
 
 require (
+	github.com/291700351/brick-go/pkg/xctx v0.3.13
 	github.com/291700351/brick-go/pkg/xdao v0.3.13
 	github.com/291700351/brick-go/pkg/xerr v0.3.13
 	github.com/291700351/brick-go/pkg/xhttp v0.3.13
@@ -14,7 +15,6 @@ require (
 
 require (
 	filippo.io/edwards25519 v1.2.0 // indirect
-	github.com/291700351/brick-go/pkg/xctx v0.3.13 // indirect
 	github.com/291700351/brick-go/pkg/xid v0.3.13 // indirect
 	github.com/beorn7/perks v1.0.1 // indirect
 	github.com/cenkalti/backoff/v7 v7.0.3 // indirect
@@ -134,9 +134,9 @@ require (
 	gorm.io/gorm v1.31.3-0.20260914162115-b3d3bf219f02 // indirect
 	gorm.io/hints v1.1.2 // indirect
 	gorm.io/plugin/dbresolver v1.6.2 // indirect
-	k8s.io/api v0.37.4 // indirect
-	k8s.io/apimachinery v0.37.4 // indirect
-	k8s.io/client-go v0.35.12 // indirect
+	k8s.io/api v0.35.12 // indirect
+	k8s.io/apimachinery v0.35.12 // indirect
+	k8s.io/client-go v0.35.9 // indirect
 	k8s.io/klog/v2 v2.140.0 // indirect
 	k8s.io/kube-openapi v0.0.0-20260721132016-d427ff9ee9ad // indirect
 	k8s.io/utils v0.0.0-20260707023825-cf1189d6abe3 // indirect

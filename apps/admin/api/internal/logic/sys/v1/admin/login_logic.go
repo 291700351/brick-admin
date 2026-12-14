@@ -10,6 +10,7 @@ import (
 	"api/internal/svc"
 	"api/internal/types"
 
+	"github.com/291700351/brick-go/pkg/xctx"
 	"github.com/291700351/brick-go/pkg/xerr"
 	"github.com/zeromicro/go-zero/core/logx"
 )
@@ -29,8 +30,9 @@ func NewLoginLogic(ctx context.Context, svcCtx *svc.ServiceContext) *LoginLogic 
 }
 
 func (l *LoginLogic) Login(req *types.LoginReq) (resp *types.LoginResp, err error) {
-	// 入参必须用 adminv1.LoginReq（protobuf 生成的类型），不能用 types.LoginReq：
-	// 两个包各自声明了一份结构体，字段一样但类型不同，Go 不做隐式转换。
+	id := xctx.RequestId(l.ctx)
+	l.Errorf("LoginLogic.Login: requestId=%s, username=%s", id, req.Username)
+
 	r, err := l.svcCtx.AdminClient.
 		Login(
 			l.ctx,
@@ -59,6 +61,7 @@ func (l *LoginLogic) Login(req *types.LoginReq) (resp *types.LoginResp, err erro
 
 	token, err := l.svcCtx.JWT.Generate(r.GetAdmin().GetId(), role)
 	if err != nil {
+		l.Errorf("生成 token 失败: %v", err)
 		return nil, xerr.WithCause(xerr.ErrInternal, err)
 	}
 

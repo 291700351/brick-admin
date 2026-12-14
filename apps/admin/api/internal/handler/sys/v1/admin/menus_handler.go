@@ -1,5 +1,5 @@
 // Code scaffolded by goctl. Safe to edit.
-// goctl 1.9.2
+// goctl 1.11.0
 //
 // 本模板已接入 xresp：成功/失败都走统一响应体 {code,msg,data,requestId}。
 // “解析 → new logic → 调方法 → 写响应”整条链路在 pkg/xhttp.Bind*，

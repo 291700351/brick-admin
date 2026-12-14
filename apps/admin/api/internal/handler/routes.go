@@ -24,18 +24,21 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 		rest.WithPrefix("/sys/v1/admin"),
 	)
 	server.AddRoutes(
-		jwtRoutes(serverCtx, []rest.Route{
-			{
-				Method:  http.MethodGet,
-				Path:    "/auth/me",
-				Handler: sysv1admin.MeHandler(serverCtx),
-			},
-			{
-				Method:  http.MethodGet,
-				Path:    "/auth/menus",
-				Handler: sysv1admin.MenusHandler(serverCtx),
-			},
-		}),
+		jwtRoutes(serverCtx, rest.WithMiddlewares(
+			[]rest.Middleware{serverCtx.Perm},
+			[]rest.Route{
+				{
+					Method:  http.MethodGet,
+					Path:    "/auth/me",
+					Handler: sysv1admin.MeHandler(serverCtx),
+				},
+				{
+					Method:  http.MethodGet,
+					Path:    "/auth/menus",
+					Handler: sysv1admin.MenusHandler(serverCtx),
+				},
+			}...,
+		)),
 		rest.WithPrefix("/sys/v1/admin"),
 	)
 }

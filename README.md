@@ -1,5 +1,8 @@
 # brick-admin
 
+rpc服务不区分 v1, v2
+api服务需要区分 v1, v2
+
 由 `brick new` 生成，module 为 `github.com/291700351/brick-admin`。
 
 ## 这个仓库里有什么
@@ -99,25 +102,25 @@ type UserRepo struct{ ctx context.Context }
 func NewUserRepo(ctx context.Context) *UserRepo { return &UserRepo{ctx: ctx} }
 
 func (r *UserRepo) FindById(id int64) (*model.User, error) {
-    var u model.User
-    if err := xdao.DB(r.ctx).First(&u, id).Error; err != nil {
-        return nil, xdao.TranslateGormErr(err)   // ErrRecordNotFound / ErrConflict 自动归一
-    }
-    return &u, nil
+var u model.User
+if err := xdao.DB(r.ctx).First(&u, id).Error; err != nil {
+return nil, xdao.TranslateGormErr(err) // ErrRecordNotFound / ErrConflict 自动归一
+}
+return &u, nil
 }
 
 func (r *UserRepo) List(status *int8, page, size int) ([]*model.User, int64, error) {
-    q := xdao.DB(r.ctx).Model(&model.User{})
-    if status != nil {
-        q = q.Where("status = ?", *status)
-    }
-    var total int64
-    if err := q.Count(&total).Error; err != nil {
-        return nil, 0, xdao.TranslateGormErr(err)
-    }
-    var list []*model.User
-    err := q.Order("id DESC").Offset((page - 1) * size).Limit(size).Find(&list).Error
-    return list, total, xdao.TranslateGormErr(err)
+q := xdao.DB(r.ctx).Model(&model.User{})
+if status != nil {
+q = q.Where("status = ?", *status)
+}
+var total int64
+if err := q.Count(&total).Error; err != nil {
+return nil, 0, xdao.TranslateGormErr(err)
+}
+var list []*model.User
+err := q.Order("id DESC").Offset((page - 1) * size).Limit(size).Find(&list).Error
+return list, total, xdao.TranslateGormErr(err)
 }
 ```
 

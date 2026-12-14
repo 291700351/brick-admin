@@ -1,5 +1,5 @@
 // Code scaffolded by goctl. Safe to edit.
-// goctl 1.9.2
+// goctl 1.11.0
 //
 // 本模板已接入 brick：这里只登记 xdao 配置（懒连接，启动不建连接）；
 // repo 手写在 internal/repo、只吃 ctx（事务与多库路由都从 ctx 走），跟 ServiceContext 无关，
@@ -14,32 +14,31 @@ import (
 	"time"
 
 	"api/internal/config"
+	"api/internal/middleware"
+
+	"github.com/291700351/brick-go/pkg/xrpc"
+	"github.com/zeromicro/go-zero/rest"
+	"github.com/zeromicro/go-zero/zrpc"
 
 	"github.com/291700351/brick-go/pkg/xdao"
 	"github.com/291700351/brick-go/pkg/xhttp"
 	"github.com/291700351/brick-go/pkg/xjwt"
-	"github.com/291700351/brick-go/pkg/xrpc"
 	"github.com/zeromicro/go-zero/core/logx"
-	"github.com/zeromicro/go-zero/rest"
-	"github.com/zeromicro/go-zero/zrpc"
 )
 
 // ServiceContext 全局依赖容器：只放长生命周期的东西（连接、配置、中间件）。
 // 请求级的东西（dao、repo、事务）一律按 ctx 现取，不落到字段上——字段缓存会串请求。
 type ServiceContext struct {
 	Config config.Config
+	Perm   rest.Middleware
+
+	JWT *xjwt.Manager
 
 	// JWTAuth 校验 Authorization 头，并把 userId / role 写进 ctx：
 	// logic 里 xctx.UserID(l.ctx)、xctx.Role(l.ctx) 直接取，不用再解一遍 token。
 	// 只有 api 里声明 jwt: JwtAuth 的路由组会挂它。
 	JWTAuth rest.Middleware
 
-	// JWT 签发 token 用；校验在 JWTAuth 中间件里做，两者共用同一个 Manager 的密钥与有效期。
-	JWT *xjwt.Manager
-
-	// AdminClient 是 admin rpc 的客户端。直接用 pb 生成的那个类型，不套 goctl 的
-	// 客户端包装层：那层的包名被绑成 service 名、导出名也叫 Admin，看不出是客户端。
-	// 现在读作 adminv1.AdminClient ——pb 里带 Client 后缀的类型就是「可以被调用的那端」。
 	AdminClient rpc.AdminClient
 }
 
@@ -64,12 +63,16 @@ func NewServiceContext(c config.Config) *ServiceContext {
 		zrpc.WithUnaryClientInterceptor(
 			xrpc.UnaryClientInterceptor()),
 	)
+	adminCli := rpc.NewAdminClient(cli.Conn())
 
 	return &ServiceContext{
 		Config: c,
+		Perm: middleware.NewPermMiddleware(
+			adminCli,
+		).Handle,
 
 		JWTAuth:     xhttp.JWTAuth(jwtManager, xhttp.ClaimsToCtx),
 		JWT:         jwtManager,
-		AdminClient: rpc.NewAdminClient(cli.Conn()),
+		AdminClient: adminCli,
 	}
 }

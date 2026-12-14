@@ -5,6 +5,9 @@ Mode: dev
 Log:
   ServiceName: "admin_rpc"
   Encoding: plain
+  Stat: false
+  Compress: true
+
 
 #Etcd:
 #  Hosts:
