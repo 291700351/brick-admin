@@ -51,7 +51,7 @@ work-check:
 		exit 1; \
 	fi
 
-.PHONY: help all build vet lint vuln work-check fmt tidy test clean gen gen-check admin/rpc admin/api health
+.PHONY: help all build vet lint vuln work-check fmt tidy test clean gen gen-check admin/rpc admin/api health http image image/api image/rpc
 
 help:
 	@echo "make all      # 所有模块 build + vet"
@@ -62,6 +62,9 @@ help:
 	@echo "make fmt      # gofmt -w 全仓 .go"
 	@echo "make tidy     # 逐个模块 go mod tidy（拉 brick pkg 依赖）"
 	@echo "make test     # 逐个模块 go test"
+	@echo "make http     # 从 .api 契约生成 admin.http 请求集"
+	@echo "make image    # 生成 Dockerfile 并构建 api / rpc 镜像（需要 docker）"
+	@echo "make gen      # 重跑 goctl 生成 api / rpc 代码"
 
 all: work-check build vet
 
@@ -131,9 +134,14 @@ clean:
 # admin.go（main）、internal/logic、internal/svc、etc 都是手写的，重跑不会被动。
 ROOTDIR       := $(CURDIR)
 ADMIN_RPC_DIR := $(ROOTDIR)/apps/admin/rpc
+ADMIN_API_DIR := $(ROOTDIR)/apps/admin/api
+
+# 镜像名可在命令行覆盖：make image/api IMAGE_API=registry.example.com/brick-admin-api:v1
+IMAGE_API ?= brick-admin-api:dev
+IMAGE_RPC ?= brick-admin-rpc:dev
 
 # 一条命令生成全部服务代码
-gen: admin/api admin/rpc
+gen: admin/api admin/rpc http
 
 # 畸形 import 自检：生成物里出现绝对路径片段就报错，别等 go build 才发现
 gen-check:
@@ -190,3 +198,40 @@ health:
 		--home=$(ROOTDIR)/template
 
 
+
+# ---- .http 请求集 -------------------------------------------------------------
+# 从 .api 契约生成 a.http：method / path / prefix / jwt / 请求体字段全部来自契约，
+# 改完接口重跑一次，别在 admin.http 里手改（下次 make http 会覆盖）。
+# 解析规则在 scripts/gen_http.pl 顶部，只依赖 core perl（macOS 自带），不额外装东西。
+http:
+	@perl scripts/gen_http.pl protocol/admin/v1/admin.api admin.http
+
+# ---- 镜像 ---------------------------------------------------------------------
+# Dockerfile 不手写：由 goctl docker 渲染 template/<服务>/docker/docker.tpl 得到。
+# 三条规矩，每条都踩过：
+#   1. 生成前必须删旧 Dockerfile。goctl 的 CreateIfNotExist 遇到已存在文件直接报
+#      "xxx already exist"，不是覆盖；删了才会重新渲染。
+#   2. 构建上下文只能是仓库根。goctl 打印的 "run docker build in dir: apps/admin/api"
+#      是错的——它只认 go.mod 不认 go.work，在模块目录构建会丢掉 replace protocol 的路径。
+#   3. --exe / --port 必须传：不传二进制叫 admin（和 ENTRYPOINT 对不上），EXPOSE 也不渲染。
+image: image/api image/rpc
+
+image/api:
+	@rm -f $(ADMIN_API_DIR)/Dockerfile
+	cd $(ADMIN_API_DIR) && goctl docker \
+		--go admin.go \
+		--home $(ROOTDIR)/template/api \
+		--exe admin-api \
+		-tz Asia/Shanghai \
+		--port 8888
+	docker build -f $(ADMIN_API_DIR)/Dockerfile -t $(IMAGE_API) $(ROOTDIR)
+
+image/rpc:
+	@rm -f $(ADMIN_RPC_DIR)/Dockerfile
+	cd $(ADMIN_RPC_DIR) && goctl docker \
+		--go admin.go \
+		--home $(ROOTDIR)/template/rpc \
+		--exe admin-rpc \
+		-tz Asia/Shanghai \
+		--port 8080
+	docker build -f $(ADMIN_RPC_DIR)/Dockerfile -t $(IMAGE_RPC) $(ROOTDIR)

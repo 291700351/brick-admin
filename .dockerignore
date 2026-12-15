@@ -1,0 +1,11 @@
+.git
+.idea
+.vscode
+.DS_Store
+bin
+**/bin
+template
+*.log
+*.db
+*.db-shm
+*.db-wal

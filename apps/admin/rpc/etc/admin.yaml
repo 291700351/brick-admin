@@ -18,7 +18,9 @@ Log:
 
 DB:
   Driver: sqlite
-  Dsn: "file:admin.db?_pragma=busy_timeout(5000)&_pragma=journal_mode(WAL)"
+  # 库文件放进 data/：镜像里 WORKDIR=/app、挂的是 /app/data，落 /app 根上挂卷就白挂。
+  # sqlite 不会自动建目录，本地首次运行先 mkdir -p apps/admin/rpc/data。
+  Dsn: "file:data/admin.db?_pragma=busy_timeout(5000)&_pragma=journal_mode(WAL)"
   MaxOpenConns: 100
   MaxIdleConns: 20
   ConnMaxLifetime: 1h
