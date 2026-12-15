@@ -21,7 +21,5 @@ type (
 service healthz-api {
 	@handler CheckHealthz
 	get / returns (HealthzResp)
-	@handler CheckHealthz2
-	get /2 returns (HealthzResp)
 }
 

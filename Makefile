@@ -62,7 +62,7 @@ help:
 	@echo "make fmt      # gofmt -w 全仓 .go"
 	@echo "make tidy     # 逐个模块 go mod tidy（拉 brick pkg 依赖）"
 	@echo "make test     # 逐个模块 go test"
-	@echo "make http     # 按 protocol/ 模块生成 .http（已存在的跳过），HTTP_OUT / HTTP_FORCE 可控"
+	@echo "make http     # 生成 .http；文件在则只补缺失接口，HTTP_FORCE=1 整份重写"
 	@echo "make image    # 为 apps/*/* 每个服务生成 Dockerfile 并构建镜像（需要 docker）"
 	@echo "make image/admin-api  # 只构建一个服务"
 	@echo "make gen      # 重跑 goctl 生成 api / rpc 代码"
@@ -203,7 +203,8 @@ health:
 # 每个模块产两份：<模块>.http（REST，走 api）和 <模块>.rpc.http（gRPC，直连 rpc）。
 # 分成两份是因为 GRPC 请求行不是所有 IDE 版本都认，混在一起会让整份文件解析失败、
 # 连 REST 都跑不了。
-# 改完接口重跑一次，别在 .http 里手改（下次 make http 会整份覆盖）。
+# 文件不存在就整份生成；已存在就只补契约里有、文件里没有的请求——手填的 @token、临时加的
+# 调试请求都不会被动。要整份重写用 make http HTTP_FORCE=1（会覆盖 @token）。
 # 解析规则在 scripts/gen_http.pl 顶部，只依赖 core perl（macOS 自带），不额外装东西。
 #
 # 输出目录可改：make http HTTP_OUT=docs/http（默认仓库根）。
@@ -216,16 +217,15 @@ HTTP_MODULES := $(sort $(notdir $(patsubst %/,%,$(wildcard protocol/*/))))
 http: $(addprefix http/,$(HTTP_MODULES))
 
 # 已存在的 .http 不覆盖：里面的 @token 是手填的，重生成一次就白填了。
-# 契约改了要重生成，就删掉那个文件，或者显式 make http HTTP_FORCE=1。
+# 默认增量：文件在就 --merge（只追加缺失的请求、缺失的变量），不在就整份生成。
+# HTTP_FORCE=1 才整份重写，会覆盖手填的 @token，慎用。
 HTTP_FORCE ?=
 
 http/%:
 	@srcs=$$(find protocol/$* \( -name '*.api' -o -name '*.proto' \) | sort); \
 	if [ -z "$$srcs" ]; then echo "跳过 protocol/$*：没有 .api / .proto"; exit 0; fi; \
-	if [ -z "$(HTTP_FORCE)" ] && { [ -f "$(HTTP_OUT)/$*.http" ] || [ -f "$(HTTP_OUT)/$*.rpc.http" ]; }; then \
-		echo "跳过 $(HTTP_OUT)/$*.http（已存在；要重生成：rm 掉它或 make http/$* HTTP_FORCE=1）"; exit 0; \
-	fi; \
-	perl scripts/gen_http.pl --out "$(HTTP_OUT)/$*.http" $$srcs
+	flag=""; [ -n "$(HTTP_FORCE)" ] || flag="--merge"; \
+	perl scripts/gen_http.pl $$flag --out "$(HTTP_OUT)/$*.http" $$srcs
 
 # ---- 镜像 ---------------------------------------------------------------------
 # apps/<服务>/<类型>/ 下有 go.mod 就算一个镜像，新加服务不用改 Makefile：
