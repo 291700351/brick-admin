@@ -51,7 +51,7 @@ work-check:
 		exit 1; \
 	fi
 
-.PHONY: help all build vet lint vuln work-check fmt tidy test clean gen gen-check admin/rpc admin/api health http image image/api image/rpc
+.PHONY: help all build vet lint vuln work-check fmt tidy test clean gen gen-check admin/rpc admin/api health http image image-only
 
 help:
 	@echo "make all      # 所有模块 build + vet"
@@ -62,8 +62,9 @@ help:
 	@echo "make fmt      # gofmt -w 全仓 .go"
 	@echo "make tidy     # 逐个模块 go mod tidy（拉 brick pkg 依赖）"
 	@echo "make test     # 逐个模块 go test"
-	@echo "make http     # 按 protocol/ 模块生成 .http（REST+gRPC），HTTP_OUT 可改输出目录"
-	@echo "make image    # 生成 Dockerfile 并构建 api / rpc 镜像（需要 docker）"
+	@echo "make http     # 按 protocol/ 模块生成 .http（已存在的跳过），HTTP_OUT / HTTP_FORCE 可控"
+	@echo "make image    # 为 apps/*/* 每个服务生成 Dockerfile 并构建镜像（需要 docker）"
+	@echo "make image/admin-api  # 只构建一个服务"
 	@echo "make gen      # 重跑 goctl 生成 api / rpc 代码"
 
 all: work-check build vet
@@ -133,12 +134,10 @@ clean:
 # 会覆盖的文件只有 pb/、admin/、internal/server/ 这三处生成物；
 # admin.go（main）、internal/logic、internal/svc、etc 都是手写的，重跑不会被动。
 ROOTDIR       := $(CURDIR)
-ADMIN_RPC_DIR := $(ROOTDIR)/apps/admin/rpc
-ADMIN_API_DIR := $(ROOTDIR)/apps/admin/api
 
-# 镜像名可在命令行覆盖：make image/api IMAGE_API=registry.example.com/brick-admin-api:v1
-IMAGE_API ?= brick-admin-api:dev
-IMAGE_RPC ?= brick-admin-rpc:dev
+# 镜像名和标签可在命令行覆盖：make image IMAGE_PREFIX=registry.example.com/brick IMAGE_TAG=v1
+IMAGE_PREFIX ?= brick-admin
+IMAGE_TAG    ?= dev
 
 # 一条命令生成全部服务代码
 gen: admin/api admin/rpc http
@@ -192,8 +191,8 @@ admin/api:
 
 health:
 	goctl api go \
-		--api $(ROOTDIR)/protocol/healthz/v1/healthz.api \
-		--dir $(ROOTDIR)/apps/healthz \
+		--api $(ROOTDIR)/protocol/healthz/healthz.api \
+		--dir $(ROOTDIR)/apps/healthz/api \
 		--style=go_zero \
 		--home=$(ROOTDIR)/template
 
@@ -216,37 +215,66 @@ HTTP_MODULES := $(sort $(notdir $(patsubst %/,%,$(wildcard protocol/*/))))
 
 http: $(addprefix http/,$(HTTP_MODULES))
 
+# 已存在的 .http 不覆盖：里面的 @token 是手填的，重生成一次就白填了。
+# 契约改了要重生成，就删掉那个文件，或者显式 make http HTTP_FORCE=1。
+HTTP_FORCE ?=
+
 http/%:
 	@srcs=$$(find protocol/$* \( -name '*.api' -o -name '*.proto' \) | sort); \
 	if [ -z "$$srcs" ]; then echo "跳过 protocol/$*：没有 .api / .proto"; exit 0; fi; \
+	if [ -z "$(HTTP_FORCE)" ] && { [ -f "$(HTTP_OUT)/$*.http" ] || [ -f "$(HTTP_OUT)/$*.rpc.http" ]; }; then \
+		echo "跳过 $(HTTP_OUT)/$*.http（已存在；要重生成：rm 掉它或 make http/$* HTTP_FORCE=1）"; exit 0; \
+	fi; \
 	perl scripts/gen_http.pl --out "$(HTTP_OUT)/$*.http" $$srcs
 
 # ---- 镜像 ---------------------------------------------------------------------
-# Dockerfile 不手写：由 goctl docker 渲染 template/<服务>/docker/docker.tpl 得到。
+# apps/<服务>/<类型>/ 下有 go.mod 就算一个镜像，新加服务不用回来改 Makefile：
+#   make image             # 全部
+#   make image/admin-api   # 单个（服务名-类型）
+# Dockerfile 依然不手写：由 goctl docker 渲染 template/<类型>/docker/docker.tpl 得到。
 # 三条规矩，每条都踩过：
 #   1. 生成前必须删旧 Dockerfile。goctl 的 CreateIfNotExist 遇到已存在文件直接报
 #      "xxx already exist"，不是覆盖；删了才会重新渲染。
-#   2. 构建上下文只能是仓库根。goctl 打印的 "run docker build in dir: apps/admin/api"
-#      是错的——它只认 go.mod 不认 go.work，在模块目录构建会丢掉 replace protocol 的路径。
-#   3. --exe / --port 必须传：不传二进制叫 admin（和 ENTRYPOINT 对不上），EXPOSE 也不渲染。
-image: image/api image/rpc
+#   2. 构建上下文只能是仓库根。goctl 打印的 "run docker build in dir: apps/x/y" 是错的——
+#      它只认 go.mod 不认 go.work，在模块目录构建会丢掉 go.work 里的同仓模块。
+#   3. --exe / --port 必须传：不传二进制就叫 main 文件名（和 ENTRYPOINT 对不上），EXPOSE 也不渲染。
+# 服务路径不进模板：goctl 的 .GoRelPath 是"相对模块根"（恒为 .），模板拿不到 apps/x/y，
+# 所以路径走 build-arg（SVC_DIR / SVC_CFG），一份模板对所有服务通用。
+APP_MODULES := $(patsubst apps/%/go.mod,%,$(wildcard apps/*/*/go.mod))
+IMAGE_NAMES := $(subst /,-,$(APP_MODULES))
 
-image/api:
-	@rm -f $(ADMIN_API_DIR)/Dockerfile
-	cd $(ADMIN_API_DIR) && goctl docker \
-		--go admin.go \
-		--home $(ROOTDIR)/template/api \
-		--exe admin-api \
-		-tz Asia/Shanghai \
-		--port 8888
-	docker build -f $(ADMIN_API_DIR)/Dockerfile -t $(IMAGE_API) $(ROOTDIR)
+image:
+	@set -e; for n in $(IMAGE_NAMES); do $(MAKE) --no-print-directory -s image-only SVC=$$n; done
 
-image/rpc:
-	@rm -f $(ADMIN_RPC_DIR)/Dockerfile
-	cd $(ADMIN_RPC_DIR) && goctl docker \
-		--go admin.go \
-		--home $(ROOTDIR)/template/rpc \
-		--exe admin-rpc \
-		-tz Asia/Shanghai \
-		--port 8080
-	docker build -f $(ADMIN_RPC_DIR)/Dockerfile -t $(IMAGE_RPC) $(ROOTDIR)
+image/%:
+	@$(MAKE) --no-print-directory -s image-only SVC=$*
+
+# 一条命令干完：查目录 -> 找 main -> 定配置 -> 生成 Dockerfile -> 构建。
+# 只在 image-only 里实现一次，image 和 image/<名字> 都走它，改规则不用改两处。
+image-only:
+	@set -e; \
+	 : "$(SVC)"; \
+	 dir=""; svc=""; kind=""; \
+	 for m in $(APP_MODULES); do \
+	   [ "$$(echo $$m | tr '/' '-')" = "$(SVC)" ] && { dir=apps/$$m; svc=$${m%%/*}; kind=$${m##*/}; }; \
+	 done; \
+	 [ -n "$$dir" ] || { echo "没有 $(SVC) 这个服务，可选：$(IMAGE_NAMES)"; exit 1; }; \
+	 tpl=$(ROOTDIR)/template/$$kind; \
+	 [ -f $$tpl/docker/docker.tpl ] || { echo "缺模板 $$tpl/docker/docker.tpl（类型 $$kind 还没模板）"; exit 1; }; \
+	 cd $(ROOTDIR)/$$dir; \
+	 main=$$(grep -l '^package main' *.go | head -1); \
+	 [ -n "$$main" ] || { echo "$$dir 里没有 package main"; exit 1; }; \
+	 cfg=""; \
+	 for c in $$svc-$$kind.yaml $$svc.yaml; do [ -f etc/$$c ] && { cfg=$$c; break; }; done; \
+	 [ -n "$$cfg" ] || cfg=$$(ls etc/*.yaml 2>/dev/null | head -1 | xargs -r basename); \
+	 [ -n "$$cfg" ] || { echo "$$dir/etc 里没有 yaml"; exit 1; }; \
+	 port=$$(awk -F': *' '/^(Port|ListenOn):/{print $$NF; exit}' etc/$$cfg | tr -d ' \r'); \
+	 [ -n "$$port" ] || port=0; \
+	 rm -f Dockerfile; \
+	 printf '%-24s dir=%-18s cfg=%-18s port=%s\n' "$(SVC)" "$$dir" "$$cfg" "$$port"; \
+	 goctl docker --go $$main --home $$tpl --exe $(SVC) -tz Asia/Shanghai --port $$port; \
+	 docker build \
+	   --build-arg SVC_DIR=$$dir \
+	   --build-arg SVC_CFG=$$cfg \
+	   -f $(ROOTDIR)/$$dir/Dockerfile \
+	   -t $(IMAGE_PREFIX)/$(SVC):$(IMAGE_TAG) $(ROOTDIR)
