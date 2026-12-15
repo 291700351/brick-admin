@@ -3,7 +3,7 @@ go 1.27.5
 use (
 	./apps/admin/api
 	./apps/admin/rpc
-	./apps/healthz
+	./apps/healthz/api
 	./pkg/perm
 	./pkg/status
 )

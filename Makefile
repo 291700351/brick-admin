@@ -51,7 +51,7 @@ work-check:
 		exit 1; \
 	fi
 
-.PHONY: help all build vet lint vuln work-check fmt tidy test clean gen gen-check admin/rpc admin/api health http image image-only
+.PHONY: help all build vet lint vuln work-check fmt tidy test clean gen gen-check admin/rpc admin/api health http image
 
 help:
 	@echo "make all      # 所有模块 build + vet"
@@ -228,53 +228,17 @@ http/%:
 	perl scripts/gen_http.pl --out "$(HTTP_OUT)/$*.http" $$srcs
 
 # ---- 镜像 ---------------------------------------------------------------------
-# apps/<服务>/<类型>/ 下有 go.mod 就算一个镜像，新加服务不用回来改 Makefile：
+# apps/<服务>/<类型>/ 下有 go.mod 就算一个镜像，新加服务不用改 Makefile：
 #   make image             # 全部
 #   make image/admin-api   # 单个（服务名-类型）
-# Dockerfile 依然不手写：由 goctl docker 渲染 template/<类型>/docker/docker.tpl 得到。
-# 三条规矩，每条都踩过：
-#   1. 生成前必须删旧 Dockerfile。goctl 的 CreateIfNotExist 遇到已存在文件直接报
-#      "xxx already exist"，不是覆盖；删了才会重新渲染。
-#   2. 构建上下文只能是仓库根。goctl 打印的 "run docker build in dir: apps/x/y" 是错的——
-#      它只认 go.mod 不认 go.work，在模块目录构建会丢掉 go.work 里的同仓模块。
-#   3. --exe / --port 必须传：不传二进制就叫 main 文件名（和 ENTRYPOINT 对不上），EXPOSE 也不渲染。
-# 服务路径不进模板：goctl 的 .GoRelPath 是"相对模块根"（恒为 .），模板拿不到 apps/x/y，
-# 所以路径走 build-arg（SVC_DIR / SVC_CFG），一份模板对所有服务通用。
+#   make image IMAGE_PREFIX=registry.example.com/brick IMAGE_TAG=v1
+# Dockerfile 不手写：goctl docker 渲染 template/<类型>/docker/docker.tpl 得到。
+# 具体流程（找目录 / 定配置 / 取端口 / 渲染 / 构建）在 scripts/gen_image.sh：
+# for/if/{ } 混着反斜杠续行时，IDE 的 Makefile 解析器会误报语法错误，挪出去两边都干净。
 APP_MODULES := $(patsubst apps/%/go.mod,%,$(wildcard apps/*/*/go.mod))
 IMAGE_NAMES := $(subst /,-,$(APP_MODULES))
 
-image:
-	@set -e; for n in $(IMAGE_NAMES); do $(MAKE) --no-print-directory -s image-only SVC=$$n; done
+image: $(addprefix image/,$(IMAGE_NAMES))
 
-image/%:
-	@$(MAKE) --no-print-directory -s image-only SVC=$*
-
-# 一条命令干完：查目录 -> 找 main -> 定配置 -> 生成 Dockerfile -> 构建。
-# 只在 image-only 里实现一次，image 和 image/<名字> 都走它，改规则不用改两处。
-image-only:
-	@set -e; \
-	 : "$(SVC)"; \
-	 dir=""; svc=""; kind=""; \
-	 for m in $(APP_MODULES); do \
-	   [ "$$(echo $$m | tr '/' '-')" = "$(SVC)" ] && { dir=apps/$$m; svc=$${m%%/*}; kind=$${m##*/}; }; \
-	 done; \
-	 [ -n "$$dir" ] || { echo "没有 $(SVC) 这个服务，可选：$(IMAGE_NAMES)"; exit 1; }; \
-	 tpl=$(ROOTDIR)/template/$$kind; \
-	 [ -f $$tpl/docker/docker.tpl ] || { echo "缺模板 $$tpl/docker/docker.tpl（类型 $$kind 还没模板）"; exit 1; }; \
-	 cd $(ROOTDIR)/$$dir; \
-	 main=$$(grep -l '^package main' *.go | head -1); \
-	 [ -n "$$main" ] || { echo "$$dir 里没有 package main"; exit 1; }; \
-	 cfg=""; \
-	 for c in $$svc-$$kind.yaml $$svc.yaml; do [ -f etc/$$c ] && { cfg=$$c; break; }; done; \
-	 [ -n "$$cfg" ] || cfg=$$(ls etc/*.yaml 2>/dev/null | head -1 | xargs -r basename); \
-	 [ -n "$$cfg" ] || { echo "$$dir/etc 里没有 yaml"; exit 1; }; \
-	 port=$$(awk -F': *' '/^(Port|ListenOn):/{print $$NF; exit}' etc/$$cfg | tr -d ' \r'); \
-	 [ -n "$$port" ] || port=0; \
-	 rm -f Dockerfile; \
-	 printf '%-24s dir=%-18s cfg=%-18s port=%s\n' "$(SVC)" "$$dir" "$$cfg" "$$port"; \
-	 goctl docker --go $$main --home $$tpl --exe $(SVC) -tz Asia/Shanghai --port $$port; \
-	 docker build \
-	   --build-arg SVC_DIR=$$dir \
-	   --build-arg SVC_CFG=$$cfg \
-	   -f $(ROOTDIR)/$$dir/Dockerfile \
-	   -t $(IMAGE_PREFIX)/$(SVC):$(IMAGE_TAG) $(ROOTDIR)
+image/%: work-check
+	@IMAGE_PREFIX=$(IMAGE_PREFIX) IMAGE_TAG=$(IMAGE_TAG) sh $(ROOTDIR)/scripts/gen_image.sh $*
