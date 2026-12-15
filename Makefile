@@ -62,7 +62,7 @@ help:
 	@echo "make fmt      # gofmt -w 全仓 .go"
 	@echo "make tidy     # 逐个模块 go mod tidy（拉 brick pkg 依赖）"
 	@echo "make test     # 逐个模块 go test"
-	@echo "make http     # 从 .api 契约生成 admin.http 请求集"
+	@echo "make http     # 按 protocol/ 模块生成 .http（REST+gRPC），HTTP_OUT 可改输出目录"
 	@echo "make image    # 生成 Dockerfile 并构建 api / rpc 镜像（需要 docker）"
 	@echo "make gen      # 重跑 goctl 生成 api / rpc 代码"
 
@@ -200,11 +200,26 @@ health:
 
 
 # ---- .http 请求集 -------------------------------------------------------------
-# 从 .api 契约生成 a.http：method / path / prefix / jwt / 请求体字段全部来自契约，
-# 改完接口重跑一次，别在 admin.http 里手改（下次 make http 会覆盖）。
+# 契约是唯一事实源：protocol/<模块>/ 下同时有 .api（REST）和 .proto（gRPC）。
+# 每个模块产两份：<模块>.http（REST，走 api）和 <模块>.rpc.http（gRPC，直连 rpc）。
+# 分成两份是因为 GRPC 请求行不是所有 IDE 版本都认，混在一起会让整份文件解析失败、
+# 连 REST 都跑不了。
+# 改完接口重跑一次，别在 .http 里手改（下次 make http 会整份覆盖）。
 # 解析规则在 scripts/gen_http.pl 顶部，只依赖 core perl（macOS 自带），不额外装东西。
-http:
-	@perl scripts/gen_http.pl protocol/admin/v1/admin.api admin.http
+#
+# 输出目录可改：make http HTTP_OUT=docs/http（默认仓库根）。
+# 只想重跑一个模块：make http/admin。
+HTTP_OUT ?= .
+# 模块名 = protocol/ 下的一级目录（只匹配目录；notdir 对尾部带 / 的路径会返回空，
+# 所以先 patsubst 去掉斜杠再取名字），新增模块不用回来改这里。
+HTTP_MODULES := $(sort $(notdir $(patsubst %/,%,$(wildcard protocol/*/))))
+
+http: $(addprefix http/,$(HTTP_MODULES))
+
+http/%:
+	@srcs=$$(find protocol/$* \( -name '*.api' -o -name '*.proto' \) | sort); \
+	if [ -z "$$srcs" ]; then echo "跳过 protocol/$*：没有 .api / .proto"; exit 0; fi; \
+	perl scripts/gen_http.pl --out "$(HTTP_OUT)/$*.http" $$srcs
 
 # ---- 镜像 ---------------------------------------------------------------------
 # Dockerfile 不手写：由 goctl docker 渲染 template/<服务>/docker/docker.tpl 得到。
